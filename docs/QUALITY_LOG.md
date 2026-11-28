@@ -1039,3 +1039,32 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-11-28
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (697/697, 118 files) · E2E: none configured
+- No browser pass this run. The fix is in a server-only cron job and is covered by unit tests.
+
+### Issues Found
+- **P2 (latent):** The weekly digest job (`sendWeeklyDigests`) loaded the 100 oldest users of any plan and only then dropped the non-Pro ones. Once there are more than 100 users, Pro users who signed up later would never get a digest, and nothing would report it. A read-only count on production shows 9 users (1 Pro), so no one is affected yet.
+- **P3:** If writing the "failed" audit row threw, the error escaped the loop. The cron returned 500 and every later user was skipped.
+- Reviewed with no defects found: `/api/notifications/weekly-digest` (cron/dispatch secret check, then the env checks) and the digest builder (every query is scoped to the user, only approved reminders are included).
+
+### Fixes Completed
+- `src/lib/notifications/weekly-digest.ts`: candidates are now queried with `subscription_tier = 'pro'`, ordered by `created_at` then `id`, and fetched 100 at a time with `range()`, up to 5,000 users. `getUserPlan` is still checked for each user. A failed write of the "failed" audit row is now swallowed, so the loop keeps going.
+
+### Tests Added/Changed
+- `src/lib/notifications/__tests__/weekly-digest.test.ts`: 2 new cases.
+  - A Pro user who signed up after 150 free users still gets a digest.
+  - 120 Pro users are all processed.
+  - Both fail against the old code.
+- `tests/helpers/supabase.ts`: the query mock now supports `range()`.
+
+### Remaining Concerns
+- The reminder dispatcher still has its 100-row backlog cap (see 2026-11-27). Fixing it needs a product decision on what status a skipped reminder gets.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

@@ -1068,3 +1068,28 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-11-29
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (702/702, 119 files) · E2E: none configured
+- No browser pass this run. The fix is in the demo seed data and is covered by unit and route tests.
+
+### Issues Found
+- **P2:** "Load sample contracts" on the empty dashboard (`POST /api/seed-demo`) seeded hardcoded dates. The demo auto-policy reminder was dated 2026-11-15, so a new user who loaded the samples today got a suggested reminder that was already in the past. Approving it returned 409 ("This reminder's date has already passed"). The policy renewal date (2026-12-15) would pass in two weeks, and the other demo dates would age out in 2027 and 2028.
+
+### Fixes Completed
+- `src/lib/db/seed-demo.ts`: `getDemoDocuments(now)` now builds every demo date relative to today (UTC). The term lengths and notice windows the demo copy describes are kept: a 12-month lease with a 60-day notice, a 6-month policy with a 30-day review, and a 2-year NDA. Source quotes that name a date use the computed date.
+
+### Tests Added/Changed
+- `src/lib/db/__tests__/seed-demo.test.ts` (new, 4 cases): reminders and key dates stay in the future at three different clock times, and the term and notice lengths stay correct.
+- `src/app/api/seed-demo/__tests__/route.test.ts`: new case with the clock set to 2031, checking that the seeded reminders, dates and end dates are upcoming.
+- All 5 new cases fail against the old seed data.
+
+### Remaining Concerns
+- Demo portfolios seeded before this fix keep their old dates. Users can delete them or edit the reminder.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

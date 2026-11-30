@@ -1093,3 +1093,28 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-11-30
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (703/703, 119 files) · E2E: none configured
+- No browser pass this run. The fix is server-only and covered by route tests. Outbound requests to the production site are blocked from this container.
+
+### Issues Found
+- **P2 (needs owner decision, not fixed):** The upload UI says "PDF up to 25 MB" (upload modal, empty dashboard, welcome page), and the route accepts up to 25 MB. But files go through a Vercel function, and Vercel caps request bodies at 4.5 MB. Any file between 4.5 and 25 MB is likely rejected by the platform before it reaches the app. The user sees "That file is too large to upload", which contradicts the stated limit. Large scanned PDFs are the files most likely to hit this. Read-only check on production: 10 documents, the largest is 2.4 MB, and none are over 4.5 MB. That fits the cap but doesn't prove it. I couldn't probe production from here.
+- **P3:** `POST /api/upload` called `request.formData()` without a guard. A non-multipart or malformed body threw and returned a generic 500 instead of a 400. Reproduced with Node's `Request`. This matters for API clients, including the planned mobile app.
+- Reviewed with no defects found: `GET/PATCH/DELETE /api/documents/[id]` (owner-scoped, storage-path ownership check, delete order) and `GET /api/documents/[id]/suggested-questions` (generation lock, quota gate, polling on the client side is capped). Also reviewed `POST /api/notifications/webhook` (signature checked first, no secrets in responses).
+
+### Fixes Completed
+- `src/app/api/upload/route.ts`: an unparseable form body now returns 400 "Invalid upload." with the usual `issues` shape. Nothing is written to storage.
+
+### Tests Added/Changed
+- `src/app/api/upload/__tests__/route.test.ts`: new case covering a JSON body and a broken multipart body. Both return 400 and nothing is uploaded. It fails against the old route.
+
+### Remaining Concerns
+- The 4.5 MB vs 25 MB upload limit above. There are two ways to fix it: upload straight to Supabase Storage with a signed upload URL and then register the document through the API (keeps 25 MB, but it's an architecture change), or lower the stated limit to about 4 MB. The owner should pick one. A quick manual check: upload a 6–10 MB PDF on production.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

@@ -1118,3 +1118,29 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-01
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (704/704, 119 files) · E2E: none configured
+- Browser pass (`next start`, no Supabase env, 375px): 7 dashboard pages (home, reminders, documents, clauses, settings, compare, insights). No horizontal overflow and no runtime errors.
+- Production: Vercel shows no runtime errors in the last 7 days. The Supabase security advisors list only known items: `vector` in `public`, `delete_account` callable by `authenticated` (intentional, guarded by `auth.uid()`), and leaked-password protection is off.
+
+### Issues Found
+- **P3 (security):** The CSV export (`GET /api/documents/[id]/export?format=csv`) wrote clause titles, quotes and explanations, and date descriptions, as raw cell values. A cell that starts with `=`, `+`, `-`, `@`, tab or CR runs as a formula when the file is opened in Excel, Sheets or Numbers. This text comes from the uploaded contract and the AI output, so a crafted contract could put a `=HYPERLINK(...)` or DDE payload into a user's export.
+- Reviewed with no defects found: share create, list and revoke (owner-scoped, Pro gate, revoked and expired tokens rejected), the billing portal, `/api/ask/usage` and the Q&A quota counter (confirmed that `postgrest-js` 2.107 clones request state per `select`, so the reused builder is safe), and PDF export with non-Latin text (renders without throwing).
+
+### Fixes Completed
+- `src/lib/exports/csv.ts`: any field that starts with a formula trigger now gets a leading apostrophe, per OWASP's CSV injection guidance. Spreadsheet apps show it as text. ISO dates and ordinary text are unchanged.
+
+### Tests Added/Changed
+- `src/lib/exports/__tests__/renderers.test.ts`: new case covering `=`, `+`, `-`, `@` and tab-prefixed values in the clause and date CSVs, and checking that ordinary values are unchanged. It fails against the old serializer.
+
+### Remaining Concerns
+- Values that really start with `-` (for example a bulleted quote) now show a leading `'` in plain-text CSV viewers. This is the usual trade-off for this guard.
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

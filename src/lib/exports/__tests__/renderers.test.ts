@@ -80,6 +80,28 @@ describe("export renderers", () => {
     expect(csv).toContain('"Line one\nLine two"');
   });
 
+  it("neutralizes spreadsheet formulas that come from contract text", () => {
+    const csv = clausesToCsv([
+      {
+        ...clause,
+        title: "=HYPERLINK(\"https://example.test\",\"Open\")",
+        quote: "+1+cmd|' /C calc'!A0",
+        plainEnglish: "-2+3",
+        whyItMatters: "@SUM(A1:A2)",
+      },
+    ]);
+    const dateCsv = datesToCsv([{ ...date, description: "\t=1+1", sourceQuote: "Notice by July 1." }]);
+
+    expect(csv).toContain('"\'=HYPERLINK(""https://example.test"",""Open"")"');
+    expect(csv).toContain("'+1+cmd|' /C calc'!A0");
+    expect(csv).toContain("'-2+3");
+    expect(csv).toContain("'@SUM(A1:A2)");
+    expect(dateCsv).toContain("'\t=1+1");
+    // Ordinary values, including ISO dates, are left alone.
+    expect(dateCsv).toContain("date-1,Notice deadline,2026-07-01,notice,");
+    expect(dateCsv).toContain(",Notice by July 1.\r\n");
+  });
+
   it("builds a zip with clauses.csv and dates.csv", async () => {
     const buffer = await buildExportZip({
       clausesCsv: clausesToCsv([clause]),

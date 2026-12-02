@@ -1144,3 +1144,27 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-02
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (707/707, 119 files) · E2E: none configured
+- No browser pass this run. The fix is in a server-only webhook route and is covered by route tests.
+
+### Issues Found
+- **P2 (billing):** The Stripe webhook (`POST /api/billing/webhook`) returned 200 even when it failed to apply the plan change. If the `billing_customers` lookup or the `users.subscription_tier` update hit a database error, the route logged a warning and still acknowledged the event. Stripe treats a 2xx as delivered and never retries, so a user who had just paid would stay on Free (or a cancelled user would keep Pro) with nothing to correct it.
+- Reviewed with no defects found: `POST /api/billing/checkout` (auth, already-Pro 409, config check, customer race handled) and `GET/POST /api/reminders` (owner-scoped list, document ownership checked on create).
+
+### Fixes Completed
+- `src/app/api/billing/webhook/route.ts`: a lookup or update error now returns 500 so Stripe retries the event (retries are idempotent: they set the same tier). The lookup uses `maybeSingle()`, so an unknown customer (for example, a deleted account) is still acknowledged with 200 instead of being retried for days. The response body has no database text. Signature checking is unchanged.
+
+### Tests Added/Changed
+- `src/app/api/billing/webhook/__tests__/route.test.ts`: 3 new cases. A failed tier update returns 500 and the retry then upgrades the user. A failed customer lookup returns 500 and leaves the tier alone. An unknown customer is still acknowledged with 200. The first two fail against the old route.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

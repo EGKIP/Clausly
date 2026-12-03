@@ -1168,3 +1168,30 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-03
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (707/707, 119 files) · E2E: none configured
+- No browser pass this run. The fix is in two server-only API routes and is covered by route tests.
+- Production: Vercel shows no runtime errors in the last 7 days.
+
+### Issues Found
+- **P3:** Portfolio Ask (`POST /api/ask/portfolio`) created the conversation and saved the user's question before checking whether any documents were indexed. With an empty portfolio it returned 409 `PORTFOLIO_EMPTY` but left behind a conversation with an unanswered question, which then showed up in the Ask history sidebar. The client never gets the new conversation id on a 409, so every retry added another one. Document Ask (`POST /api/documents/[id]/ask`) had the same problem on the `DOC_NOT_INDEXED` path.
+- Reviewed with no defects found: `GET /api/clauses` (owner-scoped count and list, ilike escaping), `GET /api/audit` (Pro gate, owner-scoped), `POST /api/seed-demo` (empty-portfolio guard, rollback on failure), `GET /api/documents`, `GET /api/conversations`, the reminder edit modal, and the document reminders section. `match_portfolio_chunks` is scoped by `auth.uid()`.
+- P4, not fixed: `/api/clauses?documentId=` and the `/api/audit` cursor aren't format-checked, so a malformed value returns a 500 with the database error text. Both are owner-scoped, so nothing leaks across users.
+
+### Fixes Completed
+- Both Ask routes now embed the question and match chunks (including document Ask's inline reindex) before creating the conversation or saving the message. The empty or unindexed 409 now leaves nothing in `qa_conversations` or `qa_messages`. Quota, auth, and the answer path are unchanged. A side effect: an unknown `conversationId` combined with an empty portfolio now returns 409 instead of 404.
+
+### Tests Added/Changed
+- `src/app/api/ask/portfolio/__tests__/route.test.ts` and `src/app/api/documents/[id]/ask/__tests__/route.test.ts`: the existing 409 cases now also check that no conversation or message was stored. Both fail against the old routes.
+
+### Remaining Concerns
+- Conversations already orphaned this way stay in users' history. They are harmless, and a user can ignore them.
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

@@ -80,6 +80,8 @@ describe("POST /api/documents/[id]/ask", () => {
     expect(response.status).toBe(409);
     expect(body).toMatchObject({ code: "DOC_NOT_INDEXED" });
     expect(body.error).toContain("couldn't be indexed");
+    expect(db().qa_conversations).toEqual([]);
+    expect(db().qa_messages).toEqual([]);
   });
 
   it("rebuilds the index inline and answers when a ready document has no chunks", async () => {

@@ -1195,3 +1195,26 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-04
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (711/711, 120 files) · E2E: none configured
+- No browser pass this run. The fix is in two server-only API routes and is covered by route tests.
+
+### Issues Found
+- **P3 (data integrity):** Reminder approve (`POST /api/reminders/[id]/approve`), edit (`PATCH /api/reminders/[id]`) and dismiss (`DELETE /api/reminders/[id]`) checked the reminder's status on a read and then wrote with no status condition. If the email dispatcher sent the reminder between the two, approve flipped it from `sent` back to `approved` (stuck there forever, since `sent_at` is already set), edit silently changed a sent reminder, and dismiss turned `sent` into `ignored`. No duplicate email is possible (the dispatcher also requires `sent_at` is null), but the reminder's history became wrong. The window is small and only around the daily cron.
+
+### Fixes Completed
+- The write itself now re-checks the status: approve and edit only update `suggested`/`approved` rows, and dismiss never touches a `sent` row. If the row changed in between, the route returns 409 `REMINDER_CHANGED` ("This reminder changed since you opened it. Refresh to see its current status."), which the reminders hook already shows. All other behavior is unchanged.
+
+### Tests Added/Changed
+- `src/app/api/reminders/[id]/__tests__/status-race.test.ts` (new, 4 cases): marks the reminder sent right after the route's read and checks approve, edit and dismiss each return 409 and leave it `sent`; plus a normal edit → approve → dismiss sequence. The three race cases fail against the old routes.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

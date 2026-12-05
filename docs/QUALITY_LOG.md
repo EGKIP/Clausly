@@ -1218,3 +1218,29 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-05
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (716/716, 120 files) · E2E: none configured
+- No browser pass this run. The fix is in server-only webhook code and is covered by unit tests. Vercel production runtime logs for the last 7 days are empty.
+
+### Issues Found
+- **P2 (email deliverability):** The Resend webhook only turned email off for a hard bounce when `data.bounce.type` was `"hard"`. Resend's documentation shows the SES values, `"Permanent"` for a hard bounce and `"Transient"`/`"Temporary"` for a soft one, so a real hard bounce never matched. Clausly kept sending reminders and digests to addresses that don't exist, which hurts sender reputation and makes it more likely that Resend suspends the account. The tests had invented `"hard"`/`"soft"` values, so they never caught it. Complaints were handled correctly.
+- P3, not fixed: the webhook returns 400 for event types it doesn't handle (for example `email.sent` or `email.failed`). Resend retries non-2xx responses, so if the endpoint is subscribed to more than the six handled types, those events are retried and the endpoint may be flagged. This depends on the endpoint's subscription settings in the Resend dashboard, which I can't see from here.
+
+### Fixes Completed
+- `src/lib/notifications/webhook.ts`: a bounce is treated as hard when `bounce.type` is `Permanent` (any case), or `hard` for older payloads. `Transient`, `Temporary` and `Undetermined` still leave email on. Logging and dedup are unchanged.
+
+### Tests Added/Changed
+- `src/lib/notifications/__tests__/webhook.test.ts`: 5 new cases. `Permanent`/`permanent` bounces turn email off and bump the preferences version. `Transient`/`Temporary`/`Undetermined` leave email on. The two `Permanent` cases fail against the old code.
+
+### Remaining Concerns
+- Users who hard-bounced before this fix still have email turned on. The `usage_metrics` rows with `job_type = 'email_webhook'` and `error_message = 'Resend bounce: Permanent.'` identify them, if the owner wants a one-off cleanup.
+- The owner should check which events the Resend webhook is subscribed to (see the P3 above).
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

@@ -939,3 +939,308 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 - The owner approved merging. PR #111 (`claude/web-stabilization`, which contains all of #101–#110) was squash-merged to `main` as `ddee0be`. #101–#110 were closed as superseded. `main` unit tests pass again (685/685). The Vercel production deploy of `ddee0be` is Ready, with no runtime errors in the hour after it.
 - `claude/web-stabilization` was reset to the new `main`.
+
+## 2026-11-24
+
+### Quality Gates
+- `main` (`8de92f0`): Build pass · Typecheck pass · Lint pass · Unit tests pass (685/685, 118 files) · E2E: none configured
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (688/688, 118 files) · E2E: none configured
+- No browser pass this run: the change is server-only.
+
+### Issues Found
+- **P3:** `POST /api/reminders`, `PATCH /api/profile`, and `PATCH /api/settings/notifications` called `request.json()` without a fallback. A body that wasn't valid JSON threw out of the handler, so the caller got Next's generic 500 instead of the 400 validation error every other mutation route returns. Nothing was written in either case. This matters more once a second client (mobile, bearer auth) calls these routes.
+- Also reviewed with no defects found: reminder approve (ownership, status and past-date guards), document PATCH/DELETE (owner path check, row-first delete), share create (Pro gate, ownership), document export (ownership, quota, filename slug), and the Resend webhook (signature verified before any DB work).
+
+### Fixes Completed
+- The three routes now use `request.json().catch(() => null)`, the same pattern as the other routes, so a malformed body fails schema validation with a 400. Auth and validation order are unchanged.
+
+### Tests Added/Changed
+- One malformed-body case each in `src/app/api/reminders/__tests__/route.test.ts`, `src/app/api/profile/__tests__/route.test.ts`, and `src/app/api/settings/notifications/__tests__/route.test.ts`. All three fail against the old routes.
+
+### Remaining Concerns
+- Same longstanding items: no E2E harness, test account or staging env, the reminder Time field vs the daily cron, the upload-cap TOCTOU race, onboarding steps 3–4, Stripe `past_due`, leaked-password protection, the audit-log cursor, and unsubscribe-on-GET.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (also pushed as `claude/upbeat-newton-n51c5d`)
+## 2026-11-25
+
+### Quality Gates
+- `main` (`8de92f0`): Build pass · Typecheck pass · Lint pass · Unit tests pass (685/685, 118 files) · E2E: none configured
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (689/689, 118 files, after merging the 2026-11-24 commit) · E2E: none configured
+- No browser pass this run. The fix is in an API route and is covered by a route test.
+
+### Issues Found
+- **P2:** In the clause library, clicking a category filter returned no clauses when the category had more than one word, a hyphen, or capitals after the first letter (for example "Limitation of Liability", "Auto-Renewal", "IP"). The facets show categories exactly as stored, and the analysis model writes them as free text. `GET /api/clauses` title-cased each filter value ("Limitation Of Liability", "Auto Renewal", "Ip") before matching exactly, so these values never matched. A read-only count on production showed 1 of 40 stored clauses already has a category like this.
+- Reviewed and found no defects: `POST /api/reminders/[id]/approve` (ownership, sent/dismissed guard, past-date guard), `GET/PATCH /api/settings/notifications` and every writer of `notification_preferences` (each stored key is in the PATCH allowlist), and `GET /api/ask/usage`.
+
+### Fixes Completed
+- `src/app/api/clauses/route.ts`: the category filter now matches the stored value exactly. It also still matches the title-cased form, so slug-style values like `category=renewal` keep working.
+
+### Tests Added/Changed
+- `src/app/api/clauses/__tests__/route.test.ts`: new case filtering on "Limitation of Liability", "Auto-Renewal" and "IP". It fails against the old route (0 results instead of 3). The existing slug-style test still passes.
+
+### Remaining Concerns
+- The UI joins selected categories with commas, and the API splits on commas. A stored category that contains a comma still can't be filtered. None exist in production today.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET.
+
+### PR/Branch
+- Branch: `claude/web-stabilization`
+
+## 2026-11-26
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (692/692, 118 files) · E2E: none configured
+- No browser pass this run. The fix is a server-only cron route, covered by route tests.
+
+### Issues Found
+- **P2:** Uploads could get stuck in `pending` forever. The upload route inserts the document as `pending` and starts analysis in an `after()` callback. If that callback died before it claimed the document (a killed instance, or a transient Supabase error on the first read or claim), nothing ever picked the document up again. `recover-stuck-analyses` only looked at `analyzing` rows with an old `analysis_started_at`, and Re-analyze only works on `failed` documents. The detail page would show "Analyzing" forever, even though its copy says the recovery job requeues stuck documents. A read-only check on production found no `pending` documents today, so this is a latent bug, not an active one.
+- Reviewed with no defects found: `GET /api/compare` (owner-scoped on both documents and their clauses, with the Q&A quota checked first), `POST /api/documents/[id]/reanalyze` and `/analyze` (status guards, `AlreadyAnalyzingError` mapped to 409), and `/api/onboarding/complete` and `/api/onboarding/tour`.
+
+### Fixes Completed
+- `src/lib/ai/run-analysis.ts`: `claimAnalysisAttempt` takes a new `requirePending` option. The claim only succeeds while the row is still `pending`, so it can't race an upload callback that has already started.
+- `src/app/api/admin/recover-stuck-analyses/route.ts`: the sweep now also picks up `pending` documents created more than 10 minutes ago (up to 20 per run), claims them that way, and runs the analysis. From there the existing attempt cap and `stuck_timeout` handling apply. Auth is unchanged.
+
+### Tests Added/Changed
+- `src/app/api/admin/recover-stuck-analyses/__tests__/route.test.ts`: 3 new cases.
+  - A stale `pending` upload is analyzed and ends up `ready`.
+  - A fresh `pending` upload is left alone.
+  - A `pending` candidate that started analyzing after it was listed is skipped, not claimed again.
+  - Two of these fail against the old route.
+
+### Remaining Concerns
+- Each sweep now handles up to 40 documents in one 300s function. That is fine at today's volume, but it is worth splitting if many uploads ever stall at once.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-11-27
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (695/695, 118 files) · E2E: none configured
+- No browser pass this run. The fix is in a client hook and is covered by hook tests.
+
+### Issues Found
+- **P2:** In `useReminders`, approve, ignore and edit only handled non-OK responses. If the request itself failed (offline, dropped connection), the optimistic change stayed on screen: a suggested reminder disappeared or showed as approved even though nothing was saved. No error was shown, and the promise rejected unhandled. For an edit, the modal just stayed open with no message. Affects the Reminders page and the document Reminders section.
+- Reviewed with no defects found: `POST /api/reminders/[id]/approve` and the reminder email dispatcher (`/api/notifications/dispatch`).
+- Latent, not fixed: the dispatcher re-selects reminders it skips (email turned off, no address) or fails to send, oldest first, with a cap of 100. If more than 100 of these build up, newer due reminders would never be reached. A read-only check on production found 0 due unsent reminders, so this isn't happening. A fix would mean deciding what status a skipped reminder gets, which is a product decision.
+
+### Fixes Completed
+- `src/lib/hooks/use-reminders.ts`: each mutation's request is now inside `try/catch`. A network failure rolls back the optimistic change the same way a server error does, sets the usual "Unable to approve/ignore/update reminder." message, and returns `null`/`false` instead of throwing.
+
+### Tests Added/Changed
+- `src/lib/hooks/__tests__/use-reminders.test.ts`: 3 new cases, one each for approve, dismiss and update when `fetch` rejects. All 3 fail against the old hook.
+
+### Remaining Concerns
+- The dispatcher backlog item above.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-11-28
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (697/697, 118 files) · E2E: none configured
+- No browser pass this run. The fix is in a server-only cron job and is covered by unit tests.
+
+### Issues Found
+- **P2 (latent):** The weekly digest job (`sendWeeklyDigests`) loaded the 100 oldest users of any plan and only then dropped the non-Pro ones. Once there are more than 100 users, Pro users who signed up later would never get a digest, and nothing would report it. A read-only count on production shows 9 users (1 Pro), so no one is affected yet.
+- **P3:** If writing the "failed" audit row threw, the error escaped the loop. The cron returned 500 and every later user was skipped.
+- Reviewed with no defects found: `/api/notifications/weekly-digest` (cron/dispatch secret check, then the env checks) and the digest builder (every query is scoped to the user, only approved reminders are included).
+
+### Fixes Completed
+- `src/lib/notifications/weekly-digest.ts`: candidates are now queried with `subscription_tier = 'pro'`, ordered by `created_at` then `id`, and fetched 100 at a time with `range()`, up to 5,000 users. `getUserPlan` is still checked for each user. A failed write of the "failed" audit row is now swallowed, so the loop keeps going.
+
+### Tests Added/Changed
+- `src/lib/notifications/__tests__/weekly-digest.test.ts`: 2 new cases.
+  - A Pro user who signed up after 150 free users still gets a digest.
+  - 120 Pro users are all processed.
+  - Both fail against the old code.
+- `tests/helpers/supabase.ts`: the query mock now supports `range()`.
+
+### Remaining Concerns
+- The reminder dispatcher still has its 100-row backlog cap (see 2026-11-27). Fixing it needs a product decision on what status a skipped reminder gets.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-11-29
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (702/702, 119 files) · E2E: none configured
+- No browser pass this run. The fix is in the demo seed data and is covered by unit and route tests.
+
+### Issues Found
+- **P2:** "Load sample contracts" on the empty dashboard (`POST /api/seed-demo`) seeded hardcoded dates. The demo auto-policy reminder was dated 2026-11-15, so a new user who loaded the samples today got a suggested reminder that was already in the past. Approving it returned 409 ("This reminder's date has already passed"). The policy renewal date (2026-12-15) would pass in two weeks, and the other demo dates would age out in 2027 and 2028.
+
+### Fixes Completed
+- `src/lib/db/seed-demo.ts`: `getDemoDocuments(now)` now builds every demo date relative to today (UTC). The term lengths and notice windows the demo copy describes are kept: a 12-month lease with a 60-day notice, a 6-month policy with a 30-day review, and a 2-year NDA. Source quotes that name a date use the computed date.
+
+### Tests Added/Changed
+- `src/lib/db/__tests__/seed-demo.test.ts` (new, 4 cases): reminders and key dates stay in the future at three different clock times, and the term and notice lengths stay correct.
+- `src/app/api/seed-demo/__tests__/route.test.ts`: new case with the clock set to 2031, checking that the seeded reminders, dates and end dates are upcoming.
+- All 5 new cases fail against the old seed data.
+
+### Remaining Concerns
+- Demo portfolios seeded before this fix keep their old dates. Users can delete them or edit the reminder.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-11-30
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (703/703, 119 files) · E2E: none configured
+- No browser pass this run. The fix is server-only and covered by route tests. Outbound requests to the production site are blocked from this container.
+
+### Issues Found
+- **P2 (needs owner decision, not fixed):** The upload UI says "PDF up to 25 MB" (upload modal, empty dashboard, welcome page), and the route accepts up to 25 MB. But files go through a Vercel function, and Vercel caps request bodies at 4.5 MB. Any file between 4.5 and 25 MB is likely rejected by the platform before it reaches the app. The user sees "That file is too large to upload", which contradicts the stated limit. Large scanned PDFs are the files most likely to hit this. Read-only check on production: 10 documents, the largest is 2.4 MB, and none are over 4.5 MB. That fits the cap but doesn't prove it. I couldn't probe production from here.
+- **P3:** `POST /api/upload` called `request.formData()` without a guard. A non-multipart or malformed body threw and returned a generic 500 instead of a 400. Reproduced with Node's `Request`. This matters for API clients, including the planned mobile app.
+- Reviewed with no defects found: `GET/PATCH/DELETE /api/documents/[id]` (owner-scoped, storage-path ownership check, delete order) and `GET /api/documents/[id]/suggested-questions` (generation lock, quota gate, polling on the client side is capped). Also reviewed `POST /api/notifications/webhook` (signature checked first, no secrets in responses).
+
+### Fixes Completed
+- `src/app/api/upload/route.ts`: an unparseable form body now returns 400 "Invalid upload." with the usual `issues` shape. Nothing is written to storage.
+
+### Tests Added/Changed
+- `src/app/api/upload/__tests__/route.test.ts`: new case covering a JSON body and a broken multipart body. Both return 400 and nothing is uploaded. It fails against the old route.
+
+### Remaining Concerns
+- The 4.5 MB vs 25 MB upload limit above. There are two ways to fix it: upload straight to Supabase Storage with a signed upload URL and then register the document through the API (keeps 25 MB, but it's an architecture change), or lower the stated limit to about 4 MB. The owner should pick one. A quick manual check: upload a 6–10 MB PDF on production.
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-01
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (704/704, 119 files) · E2E: none configured
+- Browser pass (`next start`, no Supabase env, 375px): 7 dashboard pages (home, reminders, documents, clauses, settings, compare, insights). No horizontal overflow and no runtime errors.
+- Production: Vercel shows no runtime errors in the last 7 days. The Supabase security advisors list only known items: `vector` in `public`, `delete_account` callable by `authenticated` (intentional, guarded by `auth.uid()`), and leaked-password protection is off.
+
+### Issues Found
+- **P3 (security):** The CSV export (`GET /api/documents/[id]/export?format=csv`) wrote clause titles, quotes and explanations, and date descriptions, as raw cell values. A cell that starts with `=`, `+`, `-`, `@`, tab or CR runs as a formula when the file is opened in Excel, Sheets or Numbers. This text comes from the uploaded contract and the AI output, so a crafted contract could put a `=HYPERLINK(...)` or DDE payload into a user's export.
+- Reviewed with no defects found: share create, list and revoke (owner-scoped, Pro gate, revoked and expired tokens rejected), the billing portal, `/api/ask/usage` and the Q&A quota counter (confirmed that `postgrest-js` 2.107 clones request state per `select`, so the reused builder is safe), and PDF export with non-Latin text (renders without throwing).
+
+### Fixes Completed
+- `src/lib/exports/csv.ts`: any field that starts with a formula trigger now gets a leading apostrophe, per OWASP's CSV injection guidance. Spreadsheet apps show it as text. ISO dates and ordinary text are unchanged.
+
+### Tests Added/Changed
+- `src/lib/exports/__tests__/renderers.test.ts`: new case covering `=`, `+`, `-`, `@` and tab-prefixed values in the clause and date CSVs, and checking that ordinary values are unchanged. It fails against the old serializer.
+
+### Remaining Concerns
+- Values that really start with `-` (for example a bulleted quote) now show a leading `'` in plain-text CSV viewers. This is the usual trade-off for this guard.
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-02
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (707/707, 119 files) · E2E: none configured
+- No browser pass this run. The fix is in a server-only webhook route and is covered by route tests.
+
+### Issues Found
+- **P2 (billing):** The Stripe webhook (`POST /api/billing/webhook`) returned 200 even when it failed to apply the plan change. If the `billing_customers` lookup or the `users.subscription_tier` update hit a database error, the route logged a warning and still acknowledged the event. Stripe treats a 2xx as delivered and never retries, so a user who had just paid would stay on Free (or a cancelled user would keep Pro) with nothing to correct it.
+- Reviewed with no defects found: `POST /api/billing/checkout` (auth, already-Pro 409, config check, customer race handled) and `GET/POST /api/reminders` (owner-scoped list, document ownership checked on create).
+
+### Fixes Completed
+- `src/app/api/billing/webhook/route.ts`: a lookup or update error now returns 500 so Stripe retries the event (retries are idempotent: they set the same tier). The lookup uses `maybeSingle()`, so an unknown customer (for example, a deleted account) is still acknowledged with 200 instead of being retried for days. The response body has no database text. Signature checking is unchanged.
+
+### Tests Added/Changed
+- `src/app/api/billing/webhook/__tests__/route.test.ts`: 3 new cases. A failed tier update returns 500 and the retry then upgrades the user. A failed customer lookup returns 500 and leaves the tier alone. An unknown customer is still acknowledged with 200. The first two fail against the old route.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-03
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (707/707, 119 files) · E2E: none configured
+- No browser pass this run. The fix is in two server-only API routes and is covered by route tests.
+- Production: Vercel shows no runtime errors in the last 7 days.
+
+### Issues Found
+- **P3:** Portfolio Ask (`POST /api/ask/portfolio`) created the conversation and saved the user's question before checking whether any documents were indexed. With an empty portfolio it returned 409 `PORTFOLIO_EMPTY` but left behind a conversation with an unanswered question, which then showed up in the Ask history sidebar. The client never gets the new conversation id on a 409, so every retry added another one. Document Ask (`POST /api/documents/[id]/ask`) had the same problem on the `DOC_NOT_INDEXED` path.
+- Reviewed with no defects found: `GET /api/clauses` (owner-scoped count and list, ilike escaping), `GET /api/audit` (Pro gate, owner-scoped), `POST /api/seed-demo` (empty-portfolio guard, rollback on failure), `GET /api/documents`, `GET /api/conversations`, the reminder edit modal, and the document reminders section. `match_portfolio_chunks` is scoped by `auth.uid()`.
+- P4, not fixed: `/api/clauses?documentId=` and the `/api/audit` cursor aren't format-checked, so a malformed value returns a 500 with the database error text. Both are owner-scoped, so nothing leaks across users.
+
+### Fixes Completed
+- Both Ask routes now embed the question and match chunks (including document Ask's inline reindex) before creating the conversation or saving the message. The empty or unindexed 409 now leaves nothing in `qa_conversations` or `qa_messages`. Quota, auth, and the answer path are unchanged. A side effect: an unknown `conversationId` combined with an empty portfolio now returns 409 instead of 404.
+
+### Tests Added/Changed
+- `src/app/api/ask/portfolio/__tests__/route.test.ts` and `src/app/api/documents/[id]/ask/__tests__/route.test.ts`: the existing 409 cases now also check that no conversation or message was stored. Both fail against the old routes.
+
+### Remaining Concerns
+- Conversations already orphaned this way stay in users' history. They are harmless, and a user can ignore them.
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-04
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (711/711, 120 files) · E2E: none configured
+- No browser pass this run. The fix is in two server-only API routes and is covered by route tests.
+
+### Issues Found
+- **P3 (data integrity):** Reminder approve (`POST /api/reminders/[id]/approve`), edit (`PATCH /api/reminders/[id]`) and dismiss (`DELETE /api/reminders/[id]`) checked the reminder's status on a read and then wrote with no status condition. If the email dispatcher sent the reminder between the two, approve flipped it from `sent` back to `approved` (stuck there forever, since `sent_at` is already set), edit silently changed a sent reminder, and dismiss turned `sent` into `ignored`. No duplicate email is possible (the dispatcher also requires `sent_at` is null), but the reminder's history became wrong. The window is small and only around the daily cron.
+
+### Fixes Completed
+- The write itself now re-checks the status: approve and edit only update `suggested`/`approved` rows, and dismiss never touches a `sent` row. If the row changed in between, the route returns 409 `REMINDER_CHANGED` ("This reminder changed since you opened it. Refresh to see its current status."), which the reminders hook already shows. All other behavior is unchanged.
+
+### Tests Added/Changed
+- `src/app/api/reminders/[id]/__tests__/status-race.test.ts` (new, 4 cases): marks the reminder sent right after the route's read and checks approve, edit and dismiss each return 409 and leave it `sent`; plus a normal edit → approve → dismiss sequence. The three race cases fail against the old routes.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-05
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (716/716, 120 files) · E2E: none configured
+- No browser pass this run. The fix is in server-only webhook code and is covered by unit tests. Vercel production runtime logs for the last 7 days are empty.
+
+### Issues Found
+- **P2 (email deliverability):** The Resend webhook only turned email off for a hard bounce when `data.bounce.type` was `"hard"`. Resend's documentation shows the SES values, `"Permanent"` for a hard bounce and `"Transient"`/`"Temporary"` for a soft one, so a real hard bounce never matched. Clausly kept sending reminders and digests to addresses that don't exist, which hurts sender reputation and makes it more likely that Resend suspends the account. The tests had invented `"hard"`/`"soft"` values, so they never caught it. Complaints were handled correctly.
+- P3, not fixed: the webhook returns 400 for event types it doesn't handle (for example `email.sent` or `email.failed`). Resend retries non-2xx responses, so if the endpoint is subscribed to more than the six handled types, those events are retried and the endpoint may be flagged. This depends on the endpoint's subscription settings in the Resend dashboard, which I can't see from here.
+
+### Fixes Completed
+- `src/lib/notifications/webhook.ts`: a bounce is treated as hard when `bounce.type` is `Permanent` (any case), or `hard` for older payloads. `Transient`, `Temporary` and `Undetermined` still leave email on. Logging and dedup are unchanged.
+
+### Tests Added/Changed
+- `src/lib/notifications/__tests__/webhook.test.ts`: 5 new cases. `Permanent`/`permanent` bounces turn email off and bump the preferences version. `Transient`/`Temporary`/`Undetermined` leave email on. The two `Permanent` cases fail against the old code.
+
+### Remaining Concerns
+- Users who hard-bounced before this fix still have email turned on. The `usage_metrics` rows with `job_type = 'email_webhook'` and `error_message = 'Resend bounce: Permanent.'` identify them, if the owner wants a one-off cleanup.
+- The owner should check which events the Resend webhook is subscribed to (see the P3 above).
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

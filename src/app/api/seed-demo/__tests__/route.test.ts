@@ -42,6 +42,23 @@ describe("POST /api/seed-demo", () => {
     expect(db().documents.every((row) => row.tags.includes("Demo"))).toBe(true);
   });
 
+  it("seeds reminders and dates that are still upcoming", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2031-03-10T23:30:00Z"));
+    try {
+      const response = await POST();
+      expect(response.status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const today = "2031-03-10";
+    expect(db().reminders.every((row) => String(row.fire_on) >= today)).toBe(true);
+    expect(db().dates.every((row) => String(row.date_value) > today)).toBe(true);
+    expect(db().documents.every((row) => String(row.end_date) > today)).toBe(true);
+    expect(db().documents.every((row) => String(row.effective_date) < today)).toBe(true);
+  });
+
   it("rolls back inserted documents when a clause insert fails", async () => {
     failNext("insert", "clauses", "Clause insert failed.");
 

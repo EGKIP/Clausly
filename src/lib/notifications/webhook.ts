@@ -105,7 +105,7 @@ export async function processVerifiedResendWebhook(
       ? await findUserByEmail(supabase, recipientEmail)
       : null;
 
-  const shouldDisableEmail = type === "email.complained" || (type === "email.bounced" && bounceType(event) === "hard");
+  const shouldDisableEmail = type === "email.complained" || (type === "email.bounced" && isHardBounce(event));
   if (shouldDisableEmail && user) {
     await disableUserEmail(supabase, user);
   }
@@ -233,6 +233,13 @@ function errorMessageForEvent(type: ResendWebhookType, event: ResendWebhookPaylo
 function bounceType(event: ResendWebhookPayload) {
   const type = event.data?.bounce?.type;
   return typeof type === "string" ? type : null;
+}
+
+// Resend reports bounce.type as "Permanent" (hard) or "Transient"/"Temporary"
+// (soft), passed through from SES. "hard" is kept for older payloads.
+function isHardBounce(event: ResendWebhookPayload) {
+  const type = bounceType(event)?.trim().toLowerCase();
+  return type === "permanent" || type === "hard";
 }
 
 function firstEmail(value: unknown) {

@@ -52,7 +52,33 @@ export type SeedDoc = {
   reminder: SeedReminder;
 };
 
-export function getDemoDocuments(): SeedDoc[] {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function isoDay(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function longDay(date: Date) {
+  return date.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
+}
+
+/* Demo dates are relative to `now` so a freshly seeded portfolio always has
+ * upcoming dates and suggested reminders that can still be approved (the
+ * approve route rejects past fire dates). */
+export function getDemoDocuments(now: Date = new Date()): SeedDoc[] {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const day = (offset: number) => new Date(today + offset * DAY_MS);
+
+  const leaseStart = day(-90);
+  const leaseEnd = day(274);
+  const leaseNotice = day(214);
+  const policyStart = day(-138);
+  const policyEnd = day(45);
+  const policyReview = day(15);
+  const ndaStart = day(-180);
+  const ndaEnd = day(550);
+  const ndaReview = day(520);
+
   return [
     {
       title: "Demo Lease, Cedar House Unit 4B",
@@ -62,8 +88,8 @@ export function getDemoDocuments(): SeedDoc[] {
       pageCount: 12,
       riskLevel: "medium",
       monthlyValue: 1725,
-      effectiveDate: "2026-09-01",
-      endDate: "2027-08-31",
+      effectiveDate: isoDay(leaseStart),
+      endDate: isoDay(leaseEnd),
       noticeWindowDays: 60,
       summary: "Demo residential lease with a 12-month term, monthly rent, late fee language, and a 60-day notice window before renewal.",
       tags: ["Demo", "Residential", "60-day notice"],
@@ -94,17 +120,17 @@ export function getDemoDocuments(): SeedDoc[] {
       dates: [
         {
           label: "Lease end date",
-          date: "2027-08-31",
+          date: isoDay(leaseEnd),
           kind: "end",
           description: "The demo lease term ends on this date.",
-          sourceQuote: "The lease term ends August 31, 2027.",
+          sourceQuote: `The lease term ends ${longDay(leaseEnd)}.`,
           confidence: 0.94,
         },
       ],
       reminder: {
         title: "Demo lease notice window",
         description: "Review whether to renew or send written notice before the 60-day window closes.",
-        fireOn: "2027-07-02",
+        fireOn: isoDay(leaseNotice),
         type: "Notice",
         sourceQuote: "Tenant must provide written notice at least sixty (60) days before the lease end date.",
         confidence: 0.9,
@@ -118,8 +144,8 @@ export function getDemoDocuments(): SeedDoc[] {
       pageCount: 18,
       riskLevel: "low",
       monthlyValue: 146,
-      effectiveDate: "2026-06-15",
-      endDate: "2026-12-15",
+      effectiveDate: isoDay(policyStart),
+      endDate: isoDay(policyEnd),
       noticeWindowDays: 30,
       summary: "Demo six-month auto insurance policy with renewal terms, deductible details, and a monthly premium.",
       tags: ["Demo", "Insurance", "Renewal"],
@@ -150,17 +176,17 @@ export function getDemoDocuments(): SeedDoc[] {
       dates: [
         {
           label: "Policy renewal date",
-          date: "2026-12-15",
+          date: isoDay(policyEnd),
           kind: "renewal",
           description: "The demo policy renews on this date unless changed or cancelled.",
-          sourceQuote: "The policy period ends December 15, 2026.",
+          sourceQuote: `The policy period ends ${longDay(policyEnd)}.`,
           confidence: 0.92,
         },
       ],
       reminder: {
         title: "Demo auto policy renewal review",
         description: "Compare coverage and premiums before the policy renews.",
-        fireOn: "2026-11-15",
+        fireOn: isoDay(policyReview),
         type: "Renewal",
         sourceQuote: "This policy renews for successive six-month periods unless cancelled by either party.",
         confidence: 0.86,
@@ -174,8 +200,8 @@ export function getDemoDocuments(): SeedDoc[] {
       pageCount: 7,
       riskLevel: "needs_review",
       monthlyValue: null,
-      effectiveDate: "2026-05-01",
-      endDate: "2028-05-01",
+      effectiveDate: isoDay(ndaStart),
+      endDate: isoDay(ndaEnd),
       noticeWindowDays: null,
       summary: "Demo mutual NDA with confidentiality obligations, permitted disclosures, and a two-year survival period.",
       tags: ["Demo", "NDA", "Confidentiality"],
@@ -206,7 +232,7 @@ export function getDemoDocuments(): SeedDoc[] {
       dates: [
         {
           label: "Confidentiality survival ends",
-          date: "2028-05-01",
+          date: isoDay(ndaEnd),
           kind: "deadline",
           description: "The demo NDA confidentiality period appears to end on this date.",
           sourceQuote: "Recipient shall protect Confidential Information for two (2) years after disclosure.",
@@ -216,7 +242,7 @@ export function getDemoDocuments(): SeedDoc[] {
       reminder: {
         title: "Demo NDA survival period ends",
         description: "Review whether any confidentiality obligations still apply.",
-        fireOn: "2028-04-01",
+        fireOn: isoDay(ndaReview),
         type: "Review",
         sourceQuote: "Recipient shall protect Confidential Information for two (2) years after disclosure.",
         confidence: 0.84,

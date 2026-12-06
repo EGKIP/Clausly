@@ -1244,3 +1244,28 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-06
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (719/719, 122 files) · E2E: none configured
+- No browser pass this run. There is no Supabase env in this container, so the documents list can't load real rows; the fix is covered by a page-level test.
+
+### Issues Found
+- **P2:** The "Ends soonest" sort on `/dashboard/documents` didn't sort. It parsed the display string (`ends`), which is `"—"` for any document with no end date (still processing, failed, or a contract with no end date). That gives `NaN`, the comparator returned `NaN`, and the list came back in an arbitrary order. With one undated document among five, the dated ones weren't in date order either. Reproduced in Node before the fix.
+- P3, not fixed: the reminder edit fields allow 120 characters for the title and 500 for the description, but AI suggestions may have up to 160 and 2000. If a suggestion's text is over the limit and the user edits that field without shortening it below the limit, the save fails with a generic "Invalid reminder" 400. Saves that leave those fields alone are fine, because the modal only sends changed fields. This is rare, and picking the right limit is a product call.
+
+### Fixes Completed
+- `src/lib/document-sort.ts` (new): `compareByEndDate` sorts on the ISO `endsDate`, earliest first, and puts undated documents last. `src/app/dashboard/documents/page.tsx` uses it. The other sorts are unchanged.
+
+### Tests Added/Changed
+- `src/app/dashboard/documents/__tests__/page.test.tsx` (new): renders the page, picks "Ends soonest", and checks the order. It fails against the old sort.
+- `src/lib/__tests__/document-sort.test.ts` (new, 2 cases): ordering with undated documents last, and the same result whatever the input order.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook event subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

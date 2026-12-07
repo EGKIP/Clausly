@@ -1269,3 +1269,26 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-07
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (731/731, 123 files; also all pass with `TZ=America/New_York` and `TZ=Asia/Tokyo`) · E2E: none configured
+- No browser pass this run. There is no Supabase env in this container, so a real document can't load. The fix is covered by unit tests run in three timezones.
+
+### Issues Found
+- **P2:** The day countdown on a document's Dates tab (Effective, Notice deadline, Ends) was off by one for anyone outside UTC, depending on the time of day. `daysUntil` in `src/lib/utils.ts` parsed `"2026-12-08"` as UTC midnight and took the ceiling of the hours left. A New York user on the evening of Dec 7 saw `0d` for a notice deadline due the next day. A Tokyo user on the deadline day saw `1d`. The reminders list already counts local calendar days, so the two screens disagreed. Reproduced in Node with both zones before the fix.
+
+### Fixes Completed
+- `src/lib/utils.ts`: `daysUntil` now counts whole calendar days from local today. A date-only string is read as that local day, and it rounds instead of taking the ceiling, so a DST change doesn't shift the count. Its only callers are the Dates tab and that tab's test.
+
+### Tests Added/Changed
+- `src/lib/__tests__/utils-days-until.test.ts` (new, 4 cases × 3 timezones): late evening, early morning, across a DST change, and a `Date` input. The cases pin `TZ` to New York, Tokyo and UTC. The evening/morning cases fail against the old code in New York and Tokyo.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook event subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories; reminder edit length limits vs AI suggestions (see 2026-12-06).
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

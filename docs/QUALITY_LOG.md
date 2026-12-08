@@ -1292,3 +1292,28 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-08
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (734/734, 124 files) · E2E: none configured
+- Browser pass (`next start`, no Supabase env so demo data, 375px, light and dark): dashboard, documents, document detail, reminders, clauses, compare, insights, settings and help. No horizontal overflow and no page or console errors. On the document page, the tabs work by click and keyboard, the `?clause=` deep link opens Clauses, and the tab bar looks the same as before.
+
+### Issues Found
+- **P3 (accessibility):** The section switcher on a document page (Summary, Clauses, Dates, Reminders, Ask Clausly) was a row of plain buttons. Nothing marked which section was active, so screen-reader users couldn't tell where they were, and the panel had no link to its tab.
+- P3, not fixed: `POST /api/documents/[id]/analyze` runs the analysis inside the request but, unlike `reanalyze`, doesn't set `maxDuration = 300`. The web app doesn't call it (upload and re-analyze use other routes), so nothing breaks today. It matters if a future client (mobile) uses it.
+- Reviewed with no defect found: document GET/PATCH/DELETE (owner-scoped, storage-path check), the analyze and re-analyze routes, share create and list (Pro gate, owner check), compare (quota gate, owner checks), and the analysis-gate retry and polling flow.
+
+### Fixes Completed
+- `src/components/dashboard/document-view.tsx`: the tab bar is now a `DocumentTabs` component that uses the ARIA tabs pattern (`tablist`/`tab`/`tabpanel`, `aria-selected`, `aria-controls`/`aria-labelledby`). The Left and Right arrow keys, Home and End move between tabs, and only the active tab is in the Tab order. It looks the same as before.
+
+### Tests Added/Changed
+- `src/components/dashboard/__tests__/document-tabs.test.tsx` (new, 3 cases): roles and selected state, click selection, and keyboard navigation with focus.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook event subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories; reminder edit length limits vs AI suggestions; the analyze route's `maxDuration` (above).
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

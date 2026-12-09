@@ -1317,3 +1317,28 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-09
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (735/735, 124 files) · E2E: none configured
+- Browser pass (`next start`, no Supabase env so demo data, 375px, light and dark): `/dashboard` renders with no horizontal overflow and no page errors. The demo data has no past-due pending reminders, so the fix itself is covered by a page-level test.
+
+### Issues Found
+- **P2:** The dashboard's "Upcoming attention" list sorted pending reminders by `daysAway` ascending and kept the first 4. Past-due suggestions have negative values, so they always came first. Four expired suggestions pushed a real deadline (for example an approved notice reminder 5 days out) off the list entirely, and the expired rows showed as "-44 days". Reproduced with a page test before the fix.
+- Reviewed with no defect found: reminder create (owner check on the document), share revoke, conversations list, onboarding complete/tour, the upload modal's abort and retry flow.
+- P4, not fixed: the dashboard eyebrow weekday and day counts are computed on the server in UTC, so late in the evening in the Americas they can read one day ahead.
+
+### Fixes Completed
+- `src/app/dashboard/page.tsx`: future reminders come first, soonest first. Past-due ones follow, most recent first. Past rows show the number of days with a "days late" label, matching the Reminders page. The headline count and the filters are unchanged.
+
+### Tests Added/Changed
+- `src/app/dashboard/__tests__/page.test.tsx`: new case with four expired suggestions and one approved reminder 5 days out. It checks the upcoming one is listed first, no negative counts are shown, and past rows say "days late". It fails against the old sort.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook event subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories; reminder edit length limits vs AI suggestions; the analyze route's `maxDuration`.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

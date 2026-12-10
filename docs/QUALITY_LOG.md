@@ -1342,3 +1342,28 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-10
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (737/737, 124 files) · E2E: none configured
+- Vercel production runtime errors, last 7 days: none.
+- Browser pass (`next start`, no Supabase env so demo data, 375px, light and dark): `/dashboard/reminders` renders with no horizontal overflow and no page errors. The edit modal opens from "Edit timing" and closes on Escape.
+
+### Issues Found
+- **P3:** The reminder edit modal showed an error before the user had saved anything. Both the Reminders page and a document's Reminders section pass the hook's shared `error` into the modal. After an approve or ignore failed in the list (for example "This reminder changed since you opened it"), opening Edit on any reminder showed that old message inside the modal, as if the edit itself had failed. Reproduced with a component test before the fix.
+- Reviewed with no defect found: reminder approve (owner check, past-date guard, status re-check in the write), billing checkout and portal (auth, no secret values logged), document export (owner check, quota gate). The PDF export renders non-Latin text without throwing.
+
+### Fixes Completed
+- `src/components/dashboard/reminders/reminder-edit-modal.tsx`: the parent error is shown only after this modal has tried to save. The flag resets each time a reminder opens. Local validation messages and save errors still show as before.
+
+### Tests Added/Changed
+- `src/components/dashboard/reminders/reminder-edit-modal.test.tsx`: 2 new cases. A list error passed in at open is not shown (fails against the old code), and a save error is shown after a failed save.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook event subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories; reminder edit length limits vs AI suggestions; the analyze route's `maxDuration`.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

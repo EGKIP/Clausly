@@ -21,6 +21,10 @@ export function ReminderEditModal({ reminder, isSaving, error, onClose, onSave }
   const [fireOn, setFireOn] = React.useState("");
   const [reminderTime, setReminderTime] = React.useState("");
   const [localError, setLocalError] = React.useState<string | null>(null);
+  // `error` is the reminders hook's shared error, which can still hold a failed
+  // approve or ignore from the list behind the modal. Show it only after this
+  // modal has tried to save.
+  const [hasSubmitted, setHasSubmitted] = React.useState(false);
 
   React.useEffect(() => {
     if (!reminder) return;
@@ -29,6 +33,7 @@ export function ReminderEditModal({ reminder, isSaving, error, onClose, onSave }
     setFireOn(dateForInput(reminder.fireOn));
     setReminderTime(timeForInput(reminder.reminderTime));
     setLocalError(null);
+    setHasSubmitted(false);
   }, [reminder]);
 
   useDismissOnEscape(!!reminder && !isSaving, onClose);
@@ -72,12 +77,13 @@ export function ReminderEditModal({ reminder, isSaving, error, onClose, onSave }
       return;
     }
 
+    setHasSubmitted(true);
     const saved = await onSave(currentReminder.id, patch);
 
     if (saved) onClose();
   }
 
-  const visibleError = localError ?? error;
+  const visibleError = localError ?? (hasSubmitted ? error : null);
 
   return (
     <div

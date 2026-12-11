@@ -1367,3 +1367,31 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-11
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (740/740, 124 files) · E2E: none configured
+- No browser pass this run. There is no Supabase env in this container, so the Settings page runs in mock mode, where Save and Delete are turned off. The fix is covered by page-level tests that make `fetch` reject.
+
+### Issues Found
+- **P2:** On `/dashboard/settings`, three actions had no handling for a network failure (`fetch` rejecting, for example offline or a dropped connection):
+  - Save profile stayed on "Saving..." with the button disabled, and the unsaved name stayed on screen as if it had been saved.
+  - The delete-account dialog stayed on "Deleting...". While deleting, Close, Escape and the backdrop are all disabled, so the dialog could not be closed without reloading the page.
+  - Upgrade to Pro and Manage subscription stayed on "Opening..." and disabled.
+  Reproduced with page tests before the fix. Notification preferences on the same page already handled this.
+- Reviewed with no defect found: the sign-in `next` redirect guard and the OAuth callback, the middleware's dashboard and onboarding gates, the password reset card, `PATCH`/`DELETE /api/profile` (owner-scoped, the subscription is canceled before the account is removed), the upload route's validation, the clause library search escaping, and the audit log route.
+
+### Fixes Completed
+- `src/app/dashboard/settings/page.tsx`: each of the three handlers now catches a rejected `fetch`. Save profile restores the previous name and shows an error. The delete dialog shows an error and can be closed or retried. The billing buttons re-enable and show an error. Server error handling is unchanged.
+
+### Tests Added/Changed
+- `src/app/dashboard/settings/__tests__/page.test.tsx`: 3 new cases (profile save, account delete, checkout), each with `fetch` rejecting. All 3 fail against the old page.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook event subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env; the reminder dispatcher's 100-row backlog cap; the reminder Time field vs the daily cron; the upload-cap TOCTOU race; onboarding steps 3–4; Stripe `past_due`; leaked-password protection; the audit-log cursor; unsubscribe-on-GET; comma-containing clause categories; reminder edit length limits vs AI suggestions; the analyze route's `maxDuration`.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

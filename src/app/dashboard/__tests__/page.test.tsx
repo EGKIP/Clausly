@@ -34,6 +34,24 @@ describe("/dashboard", () => {
     expect(screen.getByText("Renew before deadline")).toBeInTheDocument();
   });
 
+  it("keeps upcoming deadlines ahead of past suggestions and labels past ones as late", async () => {
+    const doc = seedDocument(userA, { id: "11111111-1111-4111-8111-111111111111" });
+    const isoDaysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    for (let i = 1; i <= 4; i += 1) {
+      seedReminder(doc.id, userA, { title: `Expired suggestion ${i}`, status: "suggested", fire_on: isoDaysFromNow(-40 - i) });
+    }
+    seedReminder(doc.id, userA, { title: "Notice deadline soon", status: "approved", fire_on: isoDaysFromNow(5) });
+
+    render(await DashboardHomePage());
+
+    const list = screen.getByText("Upcoming attention").closest("div")!.parentElement!.parentElement!;
+    const rows = within(list).getAllByRole("link").filter((link) => link.getAttribute("href")?.startsWith("/dashboard/documents/"));
+    expect(rows[0]).toHaveTextContent("Notice deadline soon");
+    expect(rows).toHaveLength(4);
+    expect(within(list).queryByText(/^-\d+$/)).not.toBeInTheDocument();
+    expect(within(list).getAllByText("days late").length).toBeGreaterThan(0);
+  });
+
   it("does not list a still-analyzing document under Fresh summaries", async () => {
     seedDocument(userA, {
       id: "11111111-1111-4111-8111-111111111111",

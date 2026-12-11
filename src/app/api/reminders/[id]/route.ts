@@ -78,13 +78,14 @@ export async function PATCH(request: Request, context: RouteContext) {
     })
     .eq("id", id)
     .eq("user_id", user.id)
+    // Re-check the status in the write itself: the dispatcher may have sent
+    // (or the user dismissed) this reminder since the read above.
+    .in("status", ["suggested", "approved"])
     .select("*, documents(title)")
     .single();
 
   if (error) {
-    if (error.code === "PGRST116") {
-      return NextResponse.json({ error: "Reminder not found." }, { status: 404 });
-    }
+    if (error.code === "PGRST116") return reminderChangedResponse();
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
   return NextResponse.json({ reminder: toUiReminder(data as ReminderRow) });
@@ -123,9 +124,14 @@ export async function DELETE(request: Request, context: RouteContext) {
     .update({ status: "ignored" })
     .eq("id", id)
     .eq("user_id", user.id)
+    // A reminder sent since the read above stays sent.
+    .neq("status", "sent")
     .select("id")
     .single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    if (error.code === "PGRST116") return reminderChangedResponse();
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
 
   if (existing.status !== "ignored") {
     await logReminderLifecycle(supabase, user.id, existing.document_id);
@@ -188,6 +194,13 @@ async function logReminderLifecycle(supabase: Awaited<ReturnType<typeof createCl
   } catch {
     // usage_metrics is best-effort here; reminder state is the source of truth.
   }
+}
+
+function reminderChangedResponse() {
+  return NextResponse.json(
+    { error: "This reminder changed since you opened it. Refresh to see its current status.", code: "REMINDER_CHANGED" },
+    { status: 409 }
+  );
 }
 
 function todayUtcDate() {

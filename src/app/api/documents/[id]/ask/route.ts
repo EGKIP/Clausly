@@ -136,6 +136,42 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
+  // Match (and, if needed, rebuild) chunks before touching the conversation
+  // tables, so an unindexable document doesn't leave behind a conversation
+  // holding an unanswered question.
+  const [questionEmbedding] = await getEmbeddingProvider()([parsed.data.question]);
+  let chunks = await matchChunks(supabase, document.id, questionEmbedding);
+  if (chunks instanceof NextResponse) return chunks;
+
+  if (chunks.length === 0) {
+    // Ready document with an empty index: the original embedding pass failed
+    // (or the document predates chunk indexing). Rebuild the index inline so
+    // the user isn't stuck behind a manual re-analyze.
+    const recovery = await reindexDocumentChunksFromStorage(supabase, {
+      id: document.id,
+      user_id: document.user_id,
+      storage_path: document.storage_path,
+      file_name: document.file_name,
+      mime_type: document.mime_type,
+    });
+
+    if (recovery.indexed > 0) {
+      chunks = await matchChunks(supabase, document.id, questionEmbedding);
+      if (chunks instanceof NextResponse) return chunks;
+    }
+
+    if (chunks.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "This document's text couldn't be indexed for Ask Clausly. Re-analyze the document, and if the problem persists the PDF may have no readable text.",
+          code: "DOC_NOT_INDEXED",
+        },
+        { status: 409 }
+      );
+    }
+  }
+
   let conversation: ConversationRef;
   let history: ConversationMessage[];
   try {
@@ -173,39 +209,6 @@ export async function POST(request: Request, context: RouteContext) {
       { error: error instanceof Error ? error.message : "Conversation could not be loaded." },
       { status: 500 }
     );
-  }
-
-  const [questionEmbedding] = await getEmbeddingProvider()([parsed.data.question]);
-  let chunks = await matchChunks(supabase, document.id, questionEmbedding);
-  if (chunks instanceof NextResponse) return chunks;
-
-  if (chunks.length === 0) {
-    // Ready document with an empty index: the original embedding pass failed
-    // (or the document predates chunk indexing). Rebuild the index inline so
-    // the user isn't stuck behind a manual re-analyze.
-    const recovery = await reindexDocumentChunksFromStorage(supabase, {
-      id: document.id,
-      user_id: document.user_id,
-      storage_path: document.storage_path,
-      file_name: document.file_name,
-      mime_type: document.mime_type,
-    });
-
-    if (recovery.indexed > 0) {
-      chunks = await matchChunks(supabase, document.id, questionEmbedding);
-      if (chunks instanceof NextResponse) return chunks;
-    }
-
-    if (chunks.length === 0) {
-      return NextResponse.json(
-        {
-          error:
-            "This document's text couldn't be indexed for Ask Clausly. Re-analyze the document, and if the problem persists the PDF may have no readable text.",
-          code: "DOC_NOT_INDEXED",
-        },
-        { status: 409 }
-      );
-    }
   }
 
   if (wantsStream) {

@@ -58,6 +58,28 @@ describe("POST /api/upload", () => {
     expect(response.status).toBe(401);
   });
 
+  it("returns 400 when the body is not valid multipart form data", async () => {
+    const requests = [
+      new Request("http://localhost/api/upload", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title: "lease" }),
+      }),
+      new Request("http://localhost/api/upload", {
+        method: "POST",
+        headers: { "content-type": "multipart/form-data; boundary=missing" },
+        body: "not multipart",
+      }),
+    ];
+
+    for (const request of requests) {
+      const response = await POST(request);
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({ error: "Invalid upload." });
+    }
+    expect(storageCalls().uploaded).toHaveLength(0);
+  });
+
   it("returns 400 on bad mime type", async () => {
     const response = await POST(uploadRequest(new File(["binary"], "lease.exe", { type: "application/octet-stream" })));
 

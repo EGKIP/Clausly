@@ -59,6 +59,76 @@ const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: "ask", label: "Ask Clausly", icon: MessageSquare },
 ];
 
+/* Section switcher for the document detail page, using the ARIA tabs pattern
+ * so screen readers announce the active section. Arrow keys, Home and End move
+ * between tabs; only the active tab is in the Tab order. */
+export function DocumentTabs({
+  active,
+  onChange,
+}: {
+  active: Tab;
+  onChange: (tab: Tab) => void;
+}) {
+  const tabRefs = React.useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+
+  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const index = tabs.findIndex((t) => t.id === active);
+    let next: number | null = null;
+    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    const id = tabs[next].id;
+    onChange(id);
+    tabRefs.current[id]?.focus();
+  }
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Document sections"
+      onKeyDown={onKeyDown}
+      className="flex items-center gap-1 overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)] scrollbar-none"
+    >
+      {tabs.map((t) => {
+        const selected = t.id === active;
+        return (
+          <button
+            key={t.id}
+            ref={(node) => {
+              tabRefs.current[t.id] = node;
+            }}
+            type="button"
+            role="tab"
+            id={`doc-tab-${t.id}`}
+            aria-selected={selected}
+            aria-controls={selected ? `doc-panel-${t.id}` : undefined}
+            tabIndex={selected ? 0 : -1}
+            data-tour={t.id === "clauses" ? "clauses" : undefined}
+            onClick={() => onChange(t.id)}
+            className={cn(
+              "relative inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-2 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-0",
+              selected ? "text-[var(--foreground)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"
+            )}
+          >
+            {selected && (
+              <motion.span
+                layoutId="doc-tab"
+                className="absolute inset-0 rounded-[var(--radius-sm)] bg-[var(--surface-2)] border border-[var(--border)]"
+                transition={{ type: "spring", stiffness: 380, damping: 30 }}
+              />
+            )}
+            <t.icon className="relative size-3.5" />
+            <span className="relative">{t.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function DocumentView({
   doc,
   clauses,
@@ -91,35 +161,15 @@ export function DocumentView({
         <DocumentRemindersSection doc={doc} />
 
         <div className="sticky top-16 z-20 -mx-1 px-1 py-2 bg-[color-mix(in_oklch,var(--background)_82%,transparent)] backdrop-blur-md">
-          <div className="flex items-center gap-1 overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)] scrollbar-none">
-            {tabs.map((t) => {
-              const active = t.id === tab;
-              return (
-                <button
-                  key={t.id}
-                  data-tour={t.id === "clauses" ? "clauses" : undefined}
-                  onClick={() => setTab(t.id)}
-                  className={cn(
-                    "relative inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-2 text-[13px] font-medium whitespace-nowrap transition-colors sm:min-h-0",
-                    active ? "text-[var(--foreground)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="doc-tab"
-                      className="absolute inset-0 rounded-[var(--radius-sm)] bg-[var(--surface-2)] border border-[var(--border)]"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                  <t.icon className="relative size-3.5" />
-                  <span className="relative">{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <DocumentTabs active={tab} onChange={setTab} />
         </div>
 
-        <div className="mt-5">
+        <div
+          className="mt-5"
+          role="tabpanel"
+          id={`doc-panel-${tab}`}
+          aria-labelledby={`doc-tab-${tab}`}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={tab}

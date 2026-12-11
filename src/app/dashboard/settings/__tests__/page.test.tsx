@@ -141,4 +141,59 @@ describe("SettingsPage", () => {
     await waitFor(() => expect(screen.getByDisplayValue("Ada Lovelace")).toBeInTheDocument());
     expect(screen.queryByText(/couldn't load your profile/i)).not.toBeInTheDocument();
   });
+  describe("network failures", () => {
+    function stubFetchFailing(method: string) {
+      vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if ((init?.method ?? "GET") === method) throw new TypeError("Failed to fetch");
+        if (url.includes("/api/settings/notifications")) {
+          return new Response(JSON.stringify({ preferences: { email: true, reminders: true, weeklyDigest: true }, plan: "free" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return new Response(JSON.stringify(profile), { status: 200, headers: { "Content-Type": "application/json" } });
+      }));
+    }
+
+    it("restores the name and re-enables Save when the profile save cannot reach the server", async () => {
+      stubFetchFailing("PATCH");
+      render(<SettingsPage />);
+      const input = await screen.findByDisplayValue("Ada Lovelace");
+
+      fireEvent.change(input, { target: { value: "Ada King" } });
+      fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+
+      expect(await screen.findByText(/profile could not be saved/i)).toBeInTheDocument();
+      expect(screen.getByDisplayValue("Ada Lovelace")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /save profile/i })).toBeEnabled();
+    });
+
+    it("lets the delete dialog close again when the delete request cannot reach the server", async () => {
+      stubFetchFailing("DELETE");
+      render(<SettingsPage />);
+      await screen.findByDisplayValue("Ada Lovelace");
+
+      fireEvent.click(screen.getByRole("button", { name: /delete account/i }));
+      fireEvent.change(screen.getByPlaceholderText(profile.email), { target: { value: profile.email } });
+      fireEvent.click(screen.getByRole("button", { name: /delete permanently/i }));
+
+      expect(await screen.findByText(/account could not be deleted/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /delete permanently/i })).toBeEnabled();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("heading", { name: "Delete account" })).not.toBeInTheDocument();
+    });
+
+    it("re-enables the upgrade button when checkout cannot reach the server", async () => {
+      stubFetchFailing("POST");
+      render(<SettingsPage />);
+      await screen.findByDisplayValue("Ada Lovelace");
+
+      fireEvent.click(screen.getByRole("button", { name: /upgrade to pro/i }));
+
+      expect(await screen.findByText(/checkout could not be started/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /upgrade to pro/i })).toBeEnabled();
+    });
+  });
 });

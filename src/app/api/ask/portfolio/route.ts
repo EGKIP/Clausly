@@ -90,6 +90,25 @@ export async function POST(request: Request) {
     );
   }
 
+  // Match chunks before touching the conversation tables: an empty portfolio
+  // must not leave behind a conversation holding an unanswered question.
+  const [questionEmbedding] = await getEmbeddingProvider()([parsed.data.question]);
+  const { data: matches, error: matchError } = await supabase.rpc("match_portfolio_chunks", {
+    query_embedding: questionEmbedding,
+    match_count: 12,
+    per_doc_cap: 3,
+  });
+
+  if (matchError) return NextResponse.json({ error: matchError.message }, { status: 500 });
+
+  const matchedChunks = (matches ?? []) as MatchChunk[];
+  if (matchedChunks.length === 0) {
+    return NextResponse.json(
+      { error: "Upload a document first.", code: "PORTFOLIO_EMPTY" },
+      { status: 409 }
+    );
+  }
+
   let conversation: ConversationRef;
   let history: ConversationMessage[];
   try {
@@ -125,23 +144,6 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Conversation could not be loaded." },
       { status: 500 }
-    );
-  }
-
-  const [questionEmbedding] = await getEmbeddingProvider()([parsed.data.question]);
-  const { data: matches, error: matchError } = await supabase.rpc("match_portfolio_chunks", {
-    query_embedding: questionEmbedding,
-    match_count: 12,
-    per_doc_cap: 3,
-  });
-
-  if (matchError) return NextResponse.json({ error: matchError.message }, { status: 500 });
-
-  const matchedChunks = (matches ?? []) as MatchChunk[];
-  if (matchedChunks.length === 0) {
-    return NextResponse.json(
-      { error: "Upload a document first.", code: "PORTFOLIO_EMPTY" },
-      { status: 409 }
     );
   }
 

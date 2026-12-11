@@ -62,6 +62,8 @@ describe("POST /api/ask/portfolio", () => {
 
     expect(response.status).toBe(409);
     expect(body).toEqual({ error: "Upload a document first.", code: "PORTFOLIO_EMPTY" });
+    expect(db().qa_conversations).toEqual([]);
+    expect(db().qa_messages).toEqual([]);
     expect(rpcCalls()[0]).toMatchObject({
       name: "match_portfolio_chunks",
       args: { match_count: 12, per_doc_cap: 3 },

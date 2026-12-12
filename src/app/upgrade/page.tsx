@@ -36,7 +36,14 @@ export default function UpgradePage() {
     setStatus("loading");
     setMessage(null);
 
-    const response = await fetch("/api/billing/checkout", { method: "POST" });
+    let response: Response;
+    try {
+      response = await fetch("/api/billing/checkout", { method: "POST" });
+    } catch {
+      setStatus("error");
+      setMessage("Checkout could not be started. Check your connection and try again.");
+      return;
+    }
     const payload = await response.json().catch(() => ({ error: "Checkout could not be started." }));
     if (!response.ok || typeof payload.url !== "string") {
       setStatus("error");

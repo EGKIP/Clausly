@@ -1395,3 +1395,34 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-12
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (746/746, 127 files) · E2E: none configured
+- Browser check (`next start`, no Supabase env, 375px, light and dark): on `/upgrade`, with the checkout request forced to fail at the network level, the error shows and the button re-enables. No page errors and no horizontal overflow.
+
+### Issues Found
+- **P2:** A sweep of client components for `fetch` calls with no network-failure handling (the same kind of bug fixed in Settings on 2026-12-11) found three more:
+  - `/upgrade` "Upgrade with Stripe" and the Insights page's "Upgrade to Pro" card stayed on "Opening checkout..." and disabled when `fetch` rejected. The only way to retry was to reload the page.
+  - The empty-state "Try with sample data" button stayed on "Reading three sample contracts..." and disabled in the same case.
+- **P3:** Renaming a document from its title failed silently when the request didn't reach the server: no message, and an unhandled promise rejection.
+- Reviewed with no defect found: the other client `fetch` callers (delete document, export, share dialog, analysis retry, welcome link, notification preferences), the reanalyze route, and share create/list/revoke (owner-scoped, Pro-gated).
+
+### Fixes Completed
+- `src/app/upgrade/page.tsx`, `src/components/dashboard/insights-upgrade-card.tsx`: a rejected checkout `fetch` now shows an error and re-enables the button.
+- `src/components/dashboard/empty-states/portfolio-empty.tsx`: a rejected seed `fetch` now shows an error and re-enables the button.
+- `src/components/dashboard/document-actions/rename-title.tsx`: a rejected rename `fetch` now shows an error toast and leaves the field open so the user can retry.
+- Server behavior is unchanged.
+
+### Tests Added/Changed
+- New `src/app/upgrade/__tests__/page.test.tsx` (2 cases), `src/components/dashboard/__tests__/insights-upgrade-card.test.tsx` (1) and `src/components/dashboard/empty-states/__tests__/portfolio-empty.test.tsx` (2). One new case in `rename-title.test.tsx`. The 4 network-failure cases all fail against the old components.
+
+### Remaining Concerns
+- Minor and not fixed: the share routes' owner lookup returns 404 instead of 500 on a database error. Nothing leaks across users.
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env, and the other items listed on 2026-12-11.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

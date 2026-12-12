@@ -77,4 +77,20 @@ describe("RenameableTitle", () => {
 
     window.removeEventListener(DOCUMENTS_CHANGED_EVENT, handleChange);
   });
+
+  it("shows an error and re-enables saving when the network request fails", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    render(<RenameableTitle documentId="doc-1" title="Apartment lease" />);
+
+    fireEvent.click(screen.getByRole("button", { name: /rename document/i }));
+    fireEvent.change(screen.getByRole("textbox", { name: /document name/i }), { target: { value: "New title" } });
+    fireEvent.click(screen.getByRole("button", { name: /save document name/i }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+      "Could not rename document. Check your connection and try again."
+    ));
+    expect(screen.getByRole("button", { name: /save document name/i })).not.toBeDisabled();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
 });

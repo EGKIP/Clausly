@@ -1426,3 +1426,32 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-13
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (754/754, 128 files) · E2E: none configured
+- Browser pass (`next start`, no Supabase env so demo data, 375px, light and dark): asked a question on a document's Ask tab. The streamed answer completes with no error shown, no page errors and no horizontal overflow.
+
+### Issues Found
+- **P3:** Document Ask and Portfolio Ask handled a failed streamed answer badly:
+  - When the server sent an error before any text, or the connection dropped mid-stream, an empty "Clausly" reply stayed in the thread. It could show source excerpts with no answer, as if they were the answer.
+  - When the stream closed without its final `done` frame (for example the function hit its time limit), the partial text was shown as a finished answer with no error. The question count also wasn't updated.
+  Reproduced with component tests before the fix.
+- Reviewed with no defect found: the suggested-questions route (lock, cache, quota gate) and its capped client polling, the conversations list route, the clause library route, the QA quota count (failed attempts are excluded).
+- P3, not fixed: when a streamed answer fails on the server, the user's question is already saved, so reopening that conversation shows a question with no reply. Changing this means deciding whether to delete or mark the message, so it's left for review.
+- P4, not fixed: the clause library returns the raw database error (500) for a malformed `documentId`. Owner-scoped, nothing leaks.
+
+### Fixes Completed
+- `src/components/dashboard/document-view.tsx`, `src/components/dashboard/portfolio-ask.tsx`: on an error frame, a network failure, a missing body, or a stream that ends without `done`, the empty reply is removed. Partial text the user already saw stays. A stream that ends without `done` and without an error now says "The answer was cut off before it finished. Try again." Server behavior is unchanged.
+
+### Tests Added/Changed
+- New `src/components/dashboard/__tests__/ask-stream-failures.test.tsx` (8 cases, run for both panels): error frame before text, mid-stream network failure, stream ending without `done`, and a normal completed answer. The 6 failure cases fail against the old components.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env, and the other items listed on 2026-12-11.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

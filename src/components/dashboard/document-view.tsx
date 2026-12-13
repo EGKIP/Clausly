@@ -614,6 +614,11 @@ export function AskPanel({ docId, docTitle }: { docId: string; docTitle: string 
       { id: userMessageId, role: "user", content: trimmed },
       { id: assistantMessageId, role: "assistant", content: "", citations: [] },
     ]);
+    // A failed stream that produced no text would otherwise leave an empty
+    // "Clausly" reply (showing only source excerpts) in the thread.
+    const dropEmptyAnswer = () => setMessages((current) => current.filter(
+      (message) => message.id !== assistantMessageId || message.content.trim().length > 0
+    ));
     try {
       const response = await fetch(`/api/documents/${docId}/ask`, {
         method: "POST",
@@ -631,6 +636,7 @@ export function AskPanel({ docId, docTitle }: { docId: string; docTitle: string 
 
       if (!response.body) {
         setError("Ask Clausly could not start streaming.");
+        dropEmptyAnswer();
         return;
       }
 
@@ -639,6 +645,7 @@ export function AskPanel({ docId, docTitle }: { docId: string; docTitle: string 
       let buffer = "";
       let done = false;
       let completed = false;
+      let failed = false;
 
       while (!done) {
         const chunk = await reader.read();
@@ -676,15 +683,24 @@ export function AskPanel({ docId, docTitle }: { docId: string; docTitle: string 
               : message));
           } else if (event.name === "error") {
             setError(typeof event.data.message === "string" ? event.data.message : "Ask Clausly could not answer that yet.");
+            failed = true;
           } else if (event.name === "done") {
             completed = true;
           }
         }
       }
 
-      if (completed) decrementUsage(setUsage);
+      if (completed) {
+        decrementUsage(setUsage);
+      } else {
+        // The stream closed without "done" (e.g. the function timed out):
+        // don't present a partial answer as if it were complete.
+        if (!failed) setError("The answer was cut off before it finished. Try again.");
+        dropEmptyAnswer();
+      }
     } catch {
       setError("Ask Clausly could not answer that yet.");
+      dropEmptyAnswer();
     } finally {
       setLoading(false);
       inputRef.current?.focus();

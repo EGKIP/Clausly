@@ -1455,3 +1455,31 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-14
+
+### Quality Gates
+- `main` (`8de92f0`) is unchanged since the last run.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (760/760, 128 files) · E2E: none configured
+- Vercel production runtime errors, last 7 days: none.
+- Browser check (`next start`, no Supabase env so demo data, 375px, light and dark): `/dashboard/compare` renders the aligned pair with no page errors and no horizontal overflow.
+
+### Issues Found
+- **P3:** Compare ran on documents whose analysis was pending, running or failed. The picker lists every document, so this was easy to hit right after an upload. Such a document has no clauses, so every clause on the other side showed as "Not present in A/B", which reads like a real difference. It also used one of the day's questions. When neither side had clauses, the page said "No differences in the loaded clause pairs.", which suggests the contracts match. Reproduced with route and component tests before the fix.
+- Reviewed with no defect found: compare ownership checks (both documents and clauses are owner-scoped), the quota gate, and usage recording only on success.
+- P4, not fixed: an embedding provider error during compare throws out of the route as a bare 500. The page still shows "Comparison could not be loaded." and no question is spent.
+
+### Fixes Completed
+- `src/app/api/compare/route.ts`: if either document isn't `ready`, the route returns 409 (`DOCUMENT_NOT_READY`) naming the document, before any embedding or usage row. A failed document's message says to re-run the analysis. `status` is read but not added to the response.
+- `src/components/dashboard/compare/compare-view.tsx`: with zero pairs the page says "Neither contract has extracted clauses to compare." instead of "No differences".
+
+### Tests Added/Changed
+- `src/app/api/compare/__tests__/route.test.ts`: 409 for `pending`, `analyzing` and `failed` with no usage row (all 3 fail against the old route), and `status` kept out of the payload.
+- `src/components/dashboard/compare/__tests__/compare-ui.test.tsx`: the zero-pairs empty state (fails against the old view) and the server's not-ready message.
+
+### Remaining Concerns
+- Still waiting on the owner: the 4.5 MB Vercel body cap vs the stated 25 MB upload limit (see 2026-11-30), and the Resend webhook subscription and hard-bounce cleanup (see 2026-12-05).
+- Same longstanding items as before: no E2E harness, test account or staging env, and the other items listed on 2026-12-11.
+
+### PR/Branch
+- Branch: `claude/web-stabilization` (PR #113)

@@ -140,4 +140,33 @@ describe("GET /api/compare", () => {
     expect(response.status).toBe(429);
     expect(payload).toMatchObject({ code: "QA_RATE_LIMIT", limit: 25, plan: "free" });
   });
+
+  it.each([
+    ["analyzing", /still being analyzed/],
+    ["pending", /still being analyzed/],
+    ["failed", /failed/],
+  ] as const)("returns 409 without spending a question when a document is %s", async (status, message) => {
+    const a = seedDocument(userA, { title: "Lease v1" });
+    const b = seedDocument(userA, { title: "Lease v2", status });
+    seedClause(a.id, userA, { title: "Notice period" });
+
+    const response = await GET(new Request(`http://localhost.test/api/compare?a=${a.id}&b=${b.id}`));
+    const payload = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(payload.code).toBe("DOCUMENT_NOT_READY");
+    expect(payload.error).toMatch(message);
+    expect(payload.error).toContain("Lease v2");
+    expect(db().usage_metrics).toHaveLength(0);
+  });
+
+  it("does not include document status in the compared documents", async () => {
+    const a = seedDocument(userA);
+    const b = seedDocument(userA);
+
+    const payload = await (await GET(new Request(`http://localhost.test/api/compare?a=${a.id}&b=${b.id}`))).json();
+
+    expect(payload.a).not.toHaveProperty("status");
+    expect(payload.b).not.toHaveProperty("status");
+  });
 });

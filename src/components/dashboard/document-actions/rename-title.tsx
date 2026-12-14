@@ -59,6 +59,8 @@ export function RenameableTitle({
       setEditing(false);
       notifyDocumentsChanged();
       router.refresh();
+    } catch {
+      toast.error("Could not rename document. Check your connection and try again.");
     } finally {
       setSaving(false);
     }

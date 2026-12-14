@@ -222,17 +222,11 @@ export async function sendWeeklyDigests(
   if (!from) throw new Error("Missing CLAUSLY_EMAIL_FROM.");
   if (!unsubscribeSecret) throw new Error("Missing CLAUSLY_UNSUBSCRIBE_SECRET.");
 
-  const { data, error } = await supabase
-    .from("users")
-    .select("id,email,full_name,notification_preferences,weekly_digest_sent_at")
-    .order("created_at", { ascending: true })
-    .limit(100);
-
-  if (error) throw new Error(error.message);
+  const users = await listDigestCandidates(supabase);
 
   const result: WeeklyDigestSendResult = { processed: 0, sent: 0, skipped: 0, failed: 0 };
 
-  for (const user of ((data ?? []) as UserRow[])) {
+  for (const user of users) {
     const plan = await getUserPlan(supabase, user.id);
     if (plan !== "pro" || !user.email || weeklyDigestDisabled(user.notification_preferences)) {
       continue;
@@ -288,11 +282,40 @@ export async function sendWeeklyDigests(
     } catch (error) {
       result.failed += 1;
       const message = error instanceof Error ? error.message : "Weekly digest failed.";
-      await insertDigestAudit(supabase, user.id, { deadlineCount: 0, uploadCount: 0, highRiskCount: 0 }, "failed", message);
+      // A failed audit write must not abort the loop for every later user.
+      await insertDigestAudit(supabase, user.id, { deadlineCount: 0, uploadCount: 0, highRiskCount: 0 }, "failed", message)
+        .catch(() => undefined);
     }
   }
 
   return result;
+}
+
+const CANDIDATE_PAGE_SIZE = 100;
+const MAX_CANDIDATE_PAGES = 50;
+
+// Only Pro users get a digest, so filter on the tier in the query and page
+// through the results. A single capped query over every user meant that once
+// there were more than 100 users, Pro users who signed up later were never
+// reached. getUserPlan is still checked per user in the loop.
+async function listDigestCandidates(supabase: ServiceSupabaseClient): Promise<UserRow[]> {
+  const users: UserRow[] = [];
+  for (let page = 0; page < MAX_CANDIDATE_PAGES; page += 1) {
+    const from = page * CANDIDATE_PAGE_SIZE;
+    const { data, error } = await supabase
+      .from("users")
+      .select("id,email,full_name,notification_preferences,weekly_digest_sent_at")
+      .eq("subscription_tier", "pro")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + CANDIDATE_PAGE_SIZE - 1);
+
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as UserRow[];
+    users.push(...rows);
+    if (rows.length < CANDIDATE_PAGE_SIZE) break;
+  }
+  return users;
 }
 
 function toDigestReminder(reminder: ReminderRow, titlesByDocument: Map<string, string>): WeeklyDigestReminder {

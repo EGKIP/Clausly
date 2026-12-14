@@ -15,10 +15,19 @@ export function formatDate(date: Date | string, opts?: Intl.DateTimeFormatOption
   }).format(d);
 }
 
+// Whole calendar days from today to `date` in the viewer's timezone. A date-only
+// string ("2026-12-08") is that calendar day, not UTC midnight, which would be
+// off by one for anyone outside UTC depending on the time of day.
 export function daysUntil(date: Date | string) {
-  const d = typeof date === "string" ? new Date(date) : date;
-  const diff = d.getTime() - Date.now();
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  const dateOnly = typeof date === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date) : null;
+  const d = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(typeof date === "string" ? date : date.getTime());
+  d.setHours(0, 0, 0, 0);
+  const today = new Date(Date.now());
+  today.setHours(0, 0, 0, 0);
+  // Round, not ceil: a DST change makes a calendar day 23 or 25 hours long.
+  return Math.round((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 export function relativeDay(date: Date | string) {

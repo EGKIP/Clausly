@@ -107,7 +107,15 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const formData = await request.formData();
+  // formData() throws on a non-multipart or malformed body; that's a bad
+  // request from the client, not a server failure.
+  const formData = await request.formData().catch(() => null);
+  if (!formData) {
+    return NextResponse.json(
+      { error: "Invalid upload.", issues: [{ path: "file", message: "Upload a PDF file." }] },
+      { status: 400 }
+    );
+  }
   const validation = await validateUpload(formData);
 
   if (!validation.success) {

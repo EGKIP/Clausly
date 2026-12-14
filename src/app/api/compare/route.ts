@@ -49,6 +49,11 @@ export async function GET(request: Request) {
   if (aDocument.error) return aDocument.response;
   if (bDocument.error) return bDocument.response;
 
+  // A document whose analysis hasn't finished has no clauses yet. Comparing it
+  // would show every clause as missing from that side and still spend a question.
+  const notReady = notReadyResponse(aDocument) ?? notReadyResponse(bDocument);
+  if (notReady) return notReady;
+
   const [aClauses, bClauses] = await Promise.all([
     getDocumentClauses(supabase, aId, user.id),
     getDocumentClauses(supabase, bId, user.id),
@@ -89,10 +94,13 @@ async function getOwnedDocument(
   supabase: Awaited<ReturnType<typeof createClient>>,
   id: string,
   userId: string
-): Promise<{ document: CompareDocument; error: false } | { response: NextResponse; error: true }> {
+): Promise<
+  | { document: CompareDocument; status: DocumentRow["status"]; error: false }
+  | { response: NextResponse; error: true }
+> {
   const { data, error } = await supabase
     .from("documents")
-    .select("id,title,document_type")
+    .select("id,title,document_type,status")
     .eq("id", id)
     .eq("user_id", userId)
     .single();
@@ -107,7 +115,16 @@ async function getOwnedDocument(
     return { response: NextResponse.json({ error: "Document not found." }, { status: 404 }), error: true };
   }
 
-  return { document: data as CompareDocument, error: false };
+  const { status, ...document } = data as CompareDocument & Pick<DocumentRow, "status">;
+  return { document, status, error: false };
+}
+
+function notReadyResponse({ document, status }: { document: CompareDocument; status: DocumentRow["status"] }) {
+  if (status === "ready") return null;
+  const message = status === "failed"
+    ? `Analysis of "${document.title}" failed, so it has no clauses to compare. Re-run the analysis from its page, then compare again.`
+    : `"${document.title}" is still being analyzed. Compare it once the analysis finishes.`;
+  return NextResponse.json({ error: message, code: "DOCUMENT_NOT_READY" }, { status: 409 });
 }
 
 async function getDocumentClauses(

@@ -10,6 +10,7 @@ import {
   renderWeeklyDigestEmail,
 } from "../templates";
 import {
+  createServiceSupabaseClientMock,
   createSupabaseClient,
   db,
   resetSupabaseMock,
@@ -344,6 +345,66 @@ describe("weekly digest send loop", () => {
     expect(result).toEqual({ processed: 0, sent: 0, skipped: 0, failed: 0 });
     expect(provider.sent).toHaveLength(0);
     expect(db().weekly_digests).toHaveLength(0);
+  });
+
+  it("reaches Pro users who signed up after the first 100 users", async () => {
+    for (let index = 0; index < 150; index += 1) {
+      seedUser(
+        { id: `free-${String(index).padStart(3, "0")}`, email: `free${index}@clausly.test` },
+        { subscription_tier: "free", created_at: `2026-01-01T00:00:${String(index % 60).padStart(2, "0")}.000Z` }
+      );
+    }
+    seedUser(userA, {
+      subscription_tier: "pro",
+      created_at: "2026-05-01T00:00:00.000Z",
+      notification_preferences: { email: true, weekly_digest: true },
+      weekly_digest_sent_at: null,
+    });
+    const document = seedDocument(userA, { created_at: "2026-06-20T12:00:00.000Z" });
+    seedReminder(document.id, userA, { status: "approved", fire_on: "2026-06-25" });
+    const provider = new MockEmailProvider();
+
+    const result = await sendWeeklyDigests(
+      createServiceSupabaseClientMock() as unknown as ServiceSupabaseClient,
+      {
+        provider,
+        now,
+        baseUrl: "https://clausly.test",
+        from: "Clausly <digest@clausly.test>",
+        unsubscribeSecret: "unsubscribe-secret",
+      }
+    );
+
+    expect(result).toEqual({ processed: 1, sent: 1, skipped: 0, failed: 0 });
+    expect(provider.sent.map((message) => message.to)).toEqual([userA.email]);
+  });
+
+  it("pages through more than 100 Pro users", async () => {
+    for (let index = 0; index < 120; index += 1) {
+      seedUser(
+        { id: `pro-${String(index).padStart(3, "0")}`, email: `pro${index}@clausly.test` },
+        {
+          subscription_tier: "pro",
+          created_at: "2026-01-01T00:00:00.000Z",
+          notification_preferences: { email: true, weekly_digest: true },
+        }
+      );
+    }
+    const provider = new MockEmailProvider();
+
+    const result = await sendWeeklyDigests(
+      createServiceSupabaseClientMock() as unknown as ServiceSupabaseClient,
+      {
+        provider,
+        now,
+        baseUrl: "https://clausly.test",
+        from: "Clausly <digest@clausly.test>",
+        unsubscribeSecret: "unsubscribe-secret",
+      }
+    );
+
+    expect(result).toEqual({ processed: 120, sent: 0, skipped: 120, failed: 0 });
+    expect(new Set(db().weekly_digests.map((row) => row.user_id)).size).toBe(120);
   });
 
   it("respects weekly digest notification preference", async () => {

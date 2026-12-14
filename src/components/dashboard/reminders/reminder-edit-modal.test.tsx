@@ -166,4 +166,44 @@ describe("ReminderEditModal", () => {
     expect(onSave).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
+  it("does not show an earlier list error before this edit is saved", () => {
+    // The page passes the reminders hook's shared error, which may still hold
+    // a failed approve or ignore from the list behind the modal.
+    render(
+      <ReminderEditModal
+        reminder={reminder}
+        isSaving={false}
+        error="Unable to approve reminder."
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText("Unable to approve reminder.")).not.toBeInTheDocument();
+  });
+
+  it("shows the save error once this edit fails", async () => {
+    const onClose = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(null);
+    const { rerender } = render(
+      <ReminderEditModal reminder={reminder} isSaving={false} error={null} onClose={onClose} onSave={onSave} />
+    );
+
+    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "10:15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+
+    rerender(
+      <ReminderEditModal
+        reminder={reminder}
+        isSaving={false}
+        error="Unable to update reminder."
+        onClose={onClose}
+        onSave={onSave}
+      />
+    );
+
+    expect(await screen.findByText("Unable to update reminder.")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

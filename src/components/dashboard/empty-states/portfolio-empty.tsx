@@ -72,7 +72,14 @@ export function PortfolioEmptyState({
   async function seedDemo() {
     setSeedState("loading");
     setSeedError(null);
-    const response = await fetch("/api/seed-demo", { method: "POST" });
+    let response: Response;
+    try {
+      response = await fetch("/api/seed-demo", { method: "POST" });
+    } catch {
+      setSeedError("Could not seed demo data. Check your connection and try again.");
+      setSeedState("error");
+      return;
+    }
     if (!response.ok) {
       const payload = await response.json().catch(() => ({ error: "Could not seed demo data." }));
       setSeedError(payload.error ?? "Could not seed demo data.");

@@ -111,7 +111,9 @@ export function CompareView({ aId, bId }: { aId: string; bId: string }) {
         {visiblePairs.length === 0 ? (
           <Card className="p-8 text-center">
             <p className="font-serif text-[22px] leading-tight tracking-[-0.01em]">
-              No differences in the loaded clause pairs.
+              {comparison.pairs.length === 0
+                ? "Neither contract has extracted clauses to compare."
+                : "No differences in the loaded clause pairs."}
             </p>
           </Card>
         ) : visiblePairs.map((pair, index) => (

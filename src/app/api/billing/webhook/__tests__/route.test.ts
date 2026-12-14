@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createSupabaseClient,
   db,
+  failNext,
   resetSupabaseMock,
   seedBillingCustomer,
   seedUser,
@@ -69,6 +70,56 @@ describe("POST /api/billing/webhook", () => {
 
     expect(response.status).toBe(200);
     expect(db().users[0]).toMatchObject({ id: userA.id, subscription_tier: "free" });
+  });
+
+  it("returns 500 so Stripe retries when the plan update fails", async () => {
+    seedUser(userA, { subscription_tier: "free" });
+    seedBillingCustomer(userA, { stripe_customer_id: "cus_paid" });
+    failNext("update", "users");
+    constructEventMock.mockReturnValue({
+      type: "checkout.session.completed",
+      data: { object: { customer: "cus_paid" } },
+    });
+
+    const response = await POST(stripeRequest("{\"id\":\"evt_checkout\"}"));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(JSON.stringify(body)).not.toContain("Forced");
+    expect(db().users[0]).toMatchObject({ subscription_tier: "free" });
+
+    // Stripe's retry then applies the upgrade.
+    const retry = await POST(stripeRequest("{\"id\":\"evt_checkout\"}"));
+    expect(retry.status).toBe(200);
+    expect(db().users[0]).toMatchObject({ subscription_tier: "pro" });
+  });
+
+  it("returns 500 so Stripe retries when the billing customer lookup fails", async () => {
+    seedUser(userA, { subscription_tier: "pro" });
+    seedBillingCustomer(userA, { stripe_customer_id: "cus_paid" });
+    failNext("select", "billing_customers");
+    constructEventMock.mockReturnValue({
+      type: "customer.subscription.deleted",
+      data: { object: { customer: "cus_paid" } },
+    });
+
+    const response = await POST(stripeRequest("{\"id\":\"evt_deleted\"}"));
+
+    expect(response.status).toBe(500);
+    expect(db().users[0]).toMatchObject({ subscription_tier: "pro" });
+  });
+
+  it("acknowledges events for an unknown customer without retrying", async () => {
+    seedUser(userA, { subscription_tier: "free" });
+    constructEventMock.mockReturnValue({
+      type: "checkout.session.completed",
+      data: { object: { customer: "cus_unknown" } },
+    });
+
+    const response = await POST(stripeRequest("{\"id\":\"evt_checkout\"}"));
+
+    expect(response.status).toBe(200);
+    expect(db().users[0]).toMatchObject({ subscription_tier: "free" });
   });
 });
 

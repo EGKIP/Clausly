@@ -99,23 +99,39 @@ export default function SettingsPage() {
     const optimistic = { ...profile, displayName };
     setProfile(optimistic);
 
-    const response = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ displayName }),
-    });
-
-    if (!response.ok) {
-      const payload = await response.json().catch(() => ({ error: "Profile could not be saved." }));
+    function fail(error: string) {
       setProfile(previous);
       setDisplayName(previous.displayName);
       setStatus("error");
-      setMessage(payload.error ?? "Profile could not be saved.");
-      toast.error(payload.error ?? "Profile could not be saved.");
+      setMessage(error);
+      toast.error(error);
+    }
+
+    // fetch rejects on a network failure; without this the button stays on
+    // "Saving..." and the optimistic name sticks until a reload.
+    let response: Response;
+    try {
+      response = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName }),
+      });
+    } catch {
+      fail("Profile could not be saved. Check your connection and try again.");
       return;
     }
 
-    const payload = (await response.json()) as Profile;
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({ error: "Profile could not be saved." }));
+      fail(payload.error ?? "Profile could not be saved.");
+      return;
+    }
+
+    const payload = (await response.json().catch(() => null)) as Profile | null;
+    if (!payload) {
+      fail("Profile could not be saved.");
+      return;
+    }
     setProfile(payload);
     setDisplayName(payload.displayName);
     setStatus("saved");
@@ -130,7 +146,16 @@ export default function SettingsPage() {
     setDeleteStatus("deleting");
     setDeleteMessage(null);
 
-    const response = await fetch("/api/profile", { method: "DELETE" });
+    // A network failure must release the dialog: while "deleting", Close,
+    // Escape and the backdrop are all disabled.
+    let response: Response;
+    try {
+      response = await fetch("/api/profile", { method: "DELETE" });
+    } catch {
+      setDeleteStatus("error");
+      setDeleteMessage("Account could not be deleted. Check your connection and try again.");
+      return;
+    }
     if (!response.ok) {
       const payload = await response.json().catch(() => ({ error: "Account could not be deleted." }));
       setDeleteStatus("error");
@@ -195,7 +220,13 @@ export default function SettingsPage() {
     setBillingStatus("loading");
     setBillingMessage(null);
 
-    const response = await fetch(endpoint, { method: "POST" });
+    const response = await fetch(endpoint, { method: "POST" }).catch(() => null);
+    if (!response) {
+      setBillingStatus("error");
+      setBillingMessage(fallback);
+      toast.error(fallback);
+      return;
+    }
     const payload = await response.json().catch(() => ({ error: fallback }));
     if (!response.ok || typeof payload.url !== "string") {
       const error = payload.error ?? fallback;

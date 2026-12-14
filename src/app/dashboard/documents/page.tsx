@@ -15,6 +15,7 @@ import { PageBody, PageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import type { DocType } from "@/lib/mock-data";
 import { useDocuments } from "@/lib/hooks/use-documents";
+import { compareByEndDate } from "@/lib/document-sort";
 import { DocumentCard, DocumentRow } from "@/components/dashboard/document-card";
 import { PortfolioEmptyState } from "@/components/dashboard/empty-states/portfolio-empty";
 import type { RiskLevel } from "@/components/ui/risk-pill";
@@ -56,7 +57,7 @@ export default function DocumentsPage() {
       return matchQ && matchT && matchR;
     });
     if (sort === "recent") r.sort((a, b) => a.uploadedDaysAgo - b.uploadedDaysAgo);
-    if (sort === "ends") r.sort((a, b) => +new Date(a.ends || 0) - +new Date(b.ends || 0));
+    if (sort === "ends") r.sort(compareByEndDate);
     if (sort === "risk") {
       const order: Record<RiskLevel, number> = { High: 0, "Needs Review": 1, Medium: 2, Low: 3 };
       r.sort((a, b) => order[a.risk] - order[b.risk]);

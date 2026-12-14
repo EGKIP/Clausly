@@ -113,6 +113,40 @@ describe("Resend webhook event handling", () => {
     });
   });
 
+  it.each(["Permanent", "permanent"])(
+    "disables email for Resend's %s bounce type",
+    async (bounce) => {
+      const payload = JSON.stringify(
+        eventPayload("evt-permanent-bounce", "email.bounced", {
+          bounce: { type: bounce, subType: "General", message: "Mailbox does not exist." },
+        }),
+      );
+
+      await handleResendWebhook(payload, signedHeaders(payload), {
+        supabase: createSupabaseMock(),
+        secret: webhookSecret,
+      });
+
+      expect(store.users[0].notification_preferences).toEqual({ email: false, version: 4, sms: true });
+      expect(store.usage_metrics[0]).toMatchObject({ status: "failed", error_message: `Resend bounce: ${bounce}.` });
+    },
+  );
+
+  it.each(["Transient", "Temporary", "Undetermined"])(
+    "keeps email on for a %s bounce",
+    async (bounce) => {
+      const payload = JSON.stringify(eventPayload("evt-soft-bounce", "email.bounced", { bounce: { type: bounce } }));
+
+      await handleResendWebhook(payload, signedHeaders(payload), {
+        supabase: createSupabaseMock(),
+        secret: webhookSecret,
+      });
+
+      expect(store.users[0].notification_preferences).toEqual({ email: true, version: 3, sms: true });
+      expect(store.usage_metrics[0]).toMatchObject({ status: "failed" });
+    },
+  );
+
   it("treats complaints like hard bounces", async () => {
     const payload = JSON.stringify(eventPayload("evt-complaint", "email.complained"));
 

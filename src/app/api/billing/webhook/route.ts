@@ -23,11 +23,13 @@ export async function POST(request: Request) {
 
   const supabase = createServiceSupabaseClient();
 
+  let outcome: PlanUpdateOutcome = "skipped";
+
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const customerId = stripeCustomerId(session.customer);
     if (customerId) {
-      await updatePlanForCustomer(supabase, customerId, "pro", AUDIT_ACTIONS.SUBSCRIPTION_UPGRADED);
+      outcome = await updatePlanForCustomer(supabase, customerId, "pro", AUDIT_ACTIONS.SUBSCRIPTION_UPGRADED);
     }
   }
 
@@ -35,31 +37,45 @@ export async function POST(request: Request) {
     const subscription = event.data.object as Stripe.Subscription;
     const customerId = stripeCustomerId(subscription.customer);
     if (customerId) {
-      await updatePlanForCustomer(supabase, customerId, "free", AUDIT_ACTIONS.SUBSCRIPTION_CANCELLED);
+      outcome = await updatePlanForCustomer(supabase, customerId, "free", AUDIT_ACTIONS.SUBSCRIPTION_CANCELLED);
     }
+  }
+
+  // A database failure must not be acknowledged: a non-2xx makes Stripe retry
+  // the event, so a paid checkout is not silently left on the free plan.
+  if (outcome === "retry") {
+    return NextResponse.json({ error: "Could not apply subscription change." }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });
 }
+
+type PlanUpdateOutcome = "updated" | "skipped" | "retry";
 
 async function updatePlanForCustomer(
   supabase: ReturnType<typeof createServiceSupabaseClient>,
   stripeCustomerId: string,
   plan: "free" | "pro",
   action: typeof AUDIT_ACTIONS.SUBSCRIPTION_UPGRADED | typeof AUDIT_ACTIONS.SUBSCRIPTION_CANCELLED
-) {
+): Promise<PlanUpdateOutcome> {
   const { data, error } = await supabase
     .from("billing_customers")
     .select("user_id")
     .eq("stripe_customer_id", stripeCustomerId)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    console.warn("Stripe webhook could not find billing customer.", {
+  if (error) {
+    console.warn("Stripe webhook could not look up billing customer.", {
       stripeCustomerId,
-      message: error?.message ?? "No billing customer row.",
+      message: error.message,
     });
-    return;
+    return "retry";
+  }
+
+  if (!data) {
+    // No mapping (e.g. the account was deleted). Retrying cannot help.
+    console.warn("Stripe webhook could not find billing customer.", { stripeCustomerId });
+    return "skipped";
   }
 
   const { error: updateError } = await supabase
@@ -73,7 +89,7 @@ async function updatePlanForCustomer(
       plan,
       message: updateError.message,
     });
-    return;
+    return "retry";
   }
 
   try {
@@ -90,6 +106,8 @@ async function updatePlanForCustomer(
   } catch {
     // Audit logging is best-effort; subscription updates remain the source of truth.
   }
+
+  return "updated";
 }
 
 function stripeCustomerId(customer: string | Stripe.Customer | Stripe.DeletedCustomer | null): string | null {

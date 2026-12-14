@@ -47,6 +47,29 @@ describe("compare UI", () => {
 
     expect(push).toHaveBeenCalledWith("/dashboard/compare?a=doc-b&b=doc-a");
   });
+
+  it("says there is nothing to compare instead of 'no differences' when neither contract has clauses", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ...comparePayload, pairs: [] }),
+    })));
+
+    render(<CompareView aId="doc-a" bId="doc-b" />);
+
+    expect(await screen.findByText("Neither contract has extracted clauses to compare.")).toBeInTheDocument();
+    expect(screen.queryByText(/no differences/i)).not.toBeInTheDocument();
+  });
+
+  it("shows the server's not-ready message", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: false,
+      json: async () => ({ error: '"Lease v2" is still being analyzed. Compare it once the analysis finishes.', code: "DOCUMENT_NOT_READY" }),
+    })));
+
+    render(<CompareView aId="doc-a" bId="doc-b" />);
+
+    expect(await screen.findByText(/"Lease v2" is still being analyzed/)).toBeInTheDocument();
+  });
 });
 
 const comparePayload: CompareResponse = {

@@ -530,6 +530,7 @@ class Query {
   private orFilters: ((row: Row) => boolean)[] = [];
   private orderBy: { column: string; ascending: boolean }[] = [];
   private limitCount: number | null = null;
+  private rangeBounds: { from: number; to: number } | null = null;
   private head = false;
   private wantsCount = false;
   private returnsRepresentation = false;
@@ -600,6 +601,11 @@ class Query {
 
   limit(count: number) {
     this.limitCount = count;
+    return this;
+  }
+
+  range(from: number, to: number) {
+    this.rangeBounds = { from, to };
     return this;
   }
 
@@ -694,6 +700,7 @@ class Query {
         return 0;
       });
     }
+    if (this.rangeBounds) nextRows = nextRows.slice(this.rangeBounds.from, this.rangeBounds.to + 1);
     if (this.limitCount !== null) return nextRows.slice(0, this.limitCount);
     return nextRows;
   }

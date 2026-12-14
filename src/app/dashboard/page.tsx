@@ -29,9 +29,16 @@ export default async function DashboardHomePage() {
     );
   }
 
+  // Soonest future dates first. Past-due suggestions go after them (most
+  // recent first) so stale ones can't push a real deadline off the list.
   const upcoming = [...reminders]
     .filter((r) => r.status !== "sent")
-    .sort((a, b) => a.daysAway - b.daysAway)
+    .sort((a, b) => {
+      const aPast = a.daysAway < 0;
+      const bPast = b.daysAway < 0;
+      if (aPast !== bPast) return aPast ? 1 : -1;
+      return aPast ? b.daysAway - a.daysAway : a.daysAway - b.daysAway;
+    })
     .slice(0, 4);
   const needsReview = documents.filter((d) => d.status === "ready" && d.risk === "Needs Review");
   const highRisk = documents.filter((d) => d.risk === "High");
@@ -142,10 +149,10 @@ export default async function DashboardHomePage() {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-serif text-[20px] leading-none tracking-[-0.01em] tabular-nums">
-                      {r.daysAway}
+                      {Math.abs(r.daysAway)}
                     </p>
                     <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--faint)] mt-1">
-                      days
+                      {r.daysAway < 0 ? "days late" : "days"}
                     </p>
                   </div>
                 </Link>

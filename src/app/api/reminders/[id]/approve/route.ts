@@ -73,10 +73,16 @@ export async function POST(request: Request, context: RouteContext) {
     })
     .eq("id", id)
     .eq("user_id", user.id)
+    // Re-check the status in the write itself: the dispatcher may have sent
+    // (or the user dismissed) this reminder since the read above.
+    .in("status", ["suggested", "approved"])
     .select("*, documents(title)")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    if (error.code === "PGRST116") return reminderChangedResponse();
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
 
   if (wasSuggested) {
     await logReminderLifecycle(supabase, user.id, existing.document_id);
@@ -112,6 +118,13 @@ async function logReminderLifecycle(supabase: Awaited<ReturnType<typeof createCl
   } catch {
     // usage_metrics is best-effort here; reminder state is the source of truth.
   }
+}
+
+function reminderChangedResponse() {
+  return NextResponse.json(
+    { error: "This reminder changed since you opened it. Refresh to see its current status.", code: "REMINDER_CHANGED" },
+    { status: 409 }
+  );
 }
 
 function todayUtcDate() {

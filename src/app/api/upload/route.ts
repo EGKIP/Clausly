@@ -7,8 +7,8 @@ import { auditRequestMetadata, recordAuditEvent } from "@/lib/audit/log";
 import { boundedTextSchema, validationIssues } from "@/lib/validation";
 import { canUploadDocument } from "@/lib/billing/plan";
 import { isJpegSignature, isPdfSignature, isPngSignature, isZipSignature, looksLikeTextContent } from "@/lib/upload/pdf-signature";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/upload/limits";
 
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const TEXT_SNIFF_BYTES = 8192;
 const MAX_PASTED_TEXT_CHARS = 250_000;
 const titleSchema = boundedTextSchema(1, 200);
@@ -71,10 +71,10 @@ async function validateUpload(formData: FormData): Promise<UploadValidation> {
   if (!file) {
     issues.push({ path: "file", message: "Upload a PDF file." });
   } else {
-    if (file.size > MAX_FILE_BYTES) {
-      issues.push({ path: "file", message: "Contract file must be 25 MB or smaller." });
+    if (file.size > MAX_UPLOAD_BYTES) {
+      issues.push({ path: "file", message: `Contract file must be ${MAX_UPLOAD_MB} MB or smaller.` });
     }
-    if (file.size <= MAX_FILE_BYTES) {
+    if (file.size <= MAX_UPLOAD_BYTES) {
       const fileType = await detectUploadFileType(file);
       if (!fileType) {
         issues.push({ path: "file", message: invalidFileTypeMessage(file) });

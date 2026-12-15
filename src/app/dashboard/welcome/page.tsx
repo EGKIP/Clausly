@@ -13,6 +13,7 @@ import { PageBody, PageHeader } from "@/components/dashboard/page-header";
 import { Logomark } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/primitives";
 import { MarkOnboardedLink } from "./mark-onboarded-link";
+import { MAX_UPLOAD_MB } from "@/lib/upload/limits";
 
 export const metadata = {
   title: "Welcome to Clausly",
@@ -24,7 +25,7 @@ const steps = [
     icon: Upload,
     eyebrow: "01 · Upload",
     title: "Drop a PDF you've signed.",
-    body: "Leases, insurance, employment offers, NDAs. PDFs up to 25 MB. Native or scanned, Clausly handles both.",
+    body: `Leases, insurance, employment offers, NDAs. PDFs up to ${MAX_UPLOAD_MB} MB. Native or scanned, Clausly handles both.`,
   },
   {
     icon: Sparkles,

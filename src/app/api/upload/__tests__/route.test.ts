@@ -31,6 +31,7 @@ vi.mock("next/server", async (importOriginal) => {
 });
 
 import { POST } from "../route";
+import { MAX_UPLOAD_BYTES } from "@/lib/upload/limits";
 
 function uploadRequest(file: File, title = "Uploaded lease") {
   const formData = new FormData();
@@ -112,7 +113,7 @@ describe("POST /api/upload", () => {
   });
 
   it("returns 400 when the file exceeds the size limit", async () => {
-    const oversized = new File([new Uint8Array(25 * 1024 * 1024 + 1)], "large.pdf", { type: "application/pdf" });
+    const oversized = new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], "large.pdf", { type: "application/pdf" });
 
     const response = await POST(uploadRequest(oversized));
 

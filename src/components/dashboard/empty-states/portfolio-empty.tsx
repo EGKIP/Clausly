@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, BellRing, FileText, ShieldCheck, Sparkles, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { MAX_UPLOAD_MB } from "@/lib/upload/limits";
 
 /* Editorial "no documents yet" empty state used across dashboard surfaces.
  * Variants tune the headline + hint copy per surface; the visual treatment
@@ -32,7 +33,7 @@ const copy: Record<Variant, { eyebrow: string; title: React.ReactNode; descripti
       </>
     ),
     description:
-      "Add a lease, an insurance policy, an employment offer, or anything you've signed. Clausly handles PDFs up to 25 MB, native or scanned.",
+      `Add a lease, an insurance policy, an employment offer, or anything you've signed. Clausly handles PDFs up to ${MAX_UPLOAD_MB} MB, native or scanned.`,
   },
   reminders: {
     eyebrow: "Reminders",

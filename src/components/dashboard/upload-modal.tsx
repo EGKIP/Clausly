@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { notifyDocumentsChanged } from "@/lib/hooks/use-documents";
 import { useDismissOnEscape } from "@/lib/hooks/use-dismiss-on-escape";
+import { MAX_UPLOAD_MB } from "@/lib/upload/limits";
 
 async function parseUploadError(response: Response): Promise<{ message: string; isLimitError: boolean }> {
   const payload = await response.json().catch(() => null) as
@@ -21,9 +22,9 @@ async function parseUploadError(response: Response): Promise<{ message: string; 
   if (issueMessage) return { message: issueMessage, isLimitError };
   if (payload?.error) return { message: payload.error, isLimitError };
   // A non-JSON body (e.g. an infra-level 413) means the request never reached
-  // our own size check, which only rejects files over 25 MB.
+  // our own size check, which rejects files over MAX_UPLOAD_MB.
   if (response.status === 413) {
-    return { message: "That file is too large to upload. Try a smaller file.", isLimitError };
+    return { message: `That file is too large to upload. The limit is ${MAX_UPLOAD_MB} MB.`, isLimitError };
   }
   return { message: "Upload failed.", isLimitError };
 }
@@ -281,7 +282,7 @@ export function UploadModal({
                   Upload a document
                 </h2>
                 <p className="mt-1.5 text-[12.5px] text-[var(--muted)]">
-                  PDF up to 25 MB. Native or scanned.
+                  PDF up to {MAX_UPLOAD_MB} MB. Native or scanned.
                 </p>
               </div>
               <button

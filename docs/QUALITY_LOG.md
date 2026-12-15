@@ -1483,3 +1483,7 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/web-stabilization` (PR #113)
+
+## 2026-12-14 (owner request: upload limit)
+
+- Lowered the stated and enforced upload limit from 25 MB to 4 MB (`src/lib/upload/limits.ts`). Vercel rejects request bodies over 4.5 MB, so larger files could never upload. Temporary until uploads go straight to storage. The storage bucket limit and migrations are unchanged.

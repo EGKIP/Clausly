@@ -104,7 +104,7 @@ none today — suggested as a small M6-prep task so mobile has a parity oracle).
 | Apple rejects over billing/IAP | Decide D4 early; ship free-tier-first if undecided |
 | Long analysis (up to 300s) vs mobile backgrounding | Upload returns fast; analysis runs server-side (`after()`); app shows status via Realtime and push on completion — never holds a request open |
 | Web/mobile drift | `packages/shared` as the only contract source + contract tests in CI |
-| Large PDFs on cellular | Upload cap already 25 MB; show progress, resumable retry in M6 |
+| Large PDFs on cellular | Upload cap is 4 MB (Vercel's 4.5 MB request body limit, `src/lib/upload/limits.ts`); raising it needs direct-to-storage uploads. Show progress, resumable retry in M6 |
 | Reminder timing (daily cron) | M4 decision on cadence; push + local notifications |
 
 ## 8. What I need from you

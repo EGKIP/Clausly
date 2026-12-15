@@ -9,7 +9,7 @@ See `docs/mobile/PLAN.md` §4 for how this track fits.
 ## Tasks
 - Expo + TypeScript scaffold in `mobile/`; navigation; design tokens mapped from web (colors/typography) — same visual language, native components.
 - Auth: email/password, Sign in with Apple, Google; PKCE deep-link; tokens in Keychain via secure store; session refresh.
-- Documents list/detail; upload via picker and share sheet (25 MB cap, progress, error states); processing status via Realtime; summary, clauses, dates, risk, source references, failed-analysis state.
+- Documents list/detail; upload via picker and share sheet (4 MB cap from `src/lib/upload/limits.ts`, progress, error states); processing status via Realtime; summary, clauses, dates, risk, source references, failed-analysis state.
 - Reminders: suggested → edit → approve/reject; invalid-date handling matches web (409 `REMINDER_PAST`).
 - Settings incl. in-app account deletion; legal-information disclaimer visible.
 - Read cache persisted for offline viewing; mutations online-only with clear messaging.

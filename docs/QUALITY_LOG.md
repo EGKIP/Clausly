@@ -1487,3 +1487,25 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 ## 2026-12-14 (owner request: upload limit)
 
 - Lowered the stated and enforced upload limit from 25 MB to 4 MB (`src/lib/upload/limits.ts`). Vercel rejects request bodies over 4.5 MB, so larger files could never upload. Temporary until uploads go straight to storage. The storage bucket limit and migrations are unchanged.
+
+## 2026-12-15
+
+### Quality Gates
+- `main` (`6ce7502`, #114 upload limit) is green in CI and deployed to production (READY).
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (web 760/760 in 128 files; `@clausly/shared` 3/3) · E2E: none configured
+- Vercel production runtime errors, last 7 days: none.
+
+### Issues Found
+- No P0–P2. Reviewed #114: the route, upload modal, welcome page and empty state all read the 4 MB limit from `src/lib/upload/limits.ts`, and a platform 413 now names the limit.
+- P4, not fixed: the upload modal has no client-side size check, so a file over 4.5 MB is sent in full before Vercel rejects it. The message the user sees is still correct.
+- Mobile docs still said 25 MB (`docs/mobile/PROGRESS.md` S13, `PLAN.md` risks, M3 brief). Corrected to 4 MB.
+
+### Fixes Completed
+- No web behavior change. Added the `packages/shared` npm workspace (iOS step S03); the `next build` route table and sizes are identical before and after.
+
+### Remaining Concerns
+- Still waiting on the owner: the Resend webhook subscription and hard-bounce cleanup (see 2026-12-05); a staging test account for E2E (S06).
+- Supabase connector was unavailable this run (503), so no advisor check.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-k23st8`

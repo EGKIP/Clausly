@@ -13,7 +13,7 @@ it → summary, clauses, risk, dates → user-approved reminders. It provides le
 | `src/lib/supabase/` | Supabase clients. `server.ts` accepts cookie **or** `Authorization: Bearer` auth. |
 | `supabase/migrations/` | The one DB migration history for every client. |
 | `tests/` + `src/**/__tests__` | Vitest unit tests (jsdom). |
-| `packages/shared/` | *(planned, S03)* schemas/types/API client shared by web and mobile. |
+| `packages/shared/` | npm workspace `@clausly/shared`: schemas/types/API client shared by web and mobile (content moves in from S04). No DOM/Node APIs. |
 | `mobile/` | *(planned, S07)* Expo / React Native iOS app. Has its own toolchain; excluded from web tsc/lint/vitest. |
 | `docs/` | `adr/` decisions, `briefs/` feature tracks, `mobile/` iOS plan, `QUALITY_LOG.md`. |
 

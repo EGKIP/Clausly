@@ -1,0 +1,16 @@
+{
+  "name": "@clausly/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Contracts shared by the Clausly web and mobile clients: schemas, types, API client.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsc --noEmit -p tsconfig.json && vitest run"
+  }
+}

@@ -18,7 +18,7 @@ Phase A — repo foundation and the shared contract (backend/web-safe, no UI ris
 | S00 | Plan, ADRs, track briefs | — | agent | merged (#98) |
 | S01 | Bearer-token auth on server Supabase client (ADR-0003) | S00 | agent | merged (#99) |
 | S02 | Repo organization: CLAUDE.md, README, docs index, config excludes for `mobile/`, PR template, CODEOWNERS, this tracker + routine | S00 | agent | merged (#99) |
-| S03 | `packages/shared` scaffold + npm workspaces (web stays at repo root); CI builds/tests it; web output unchanged | S02 | agent | in-review (#PR) |
+| S03 | `packages/shared` scaffold + npm workspaces (web stays at repo root); CI builds/tests it; web output unchanged | S02 | agent | in-review (#115) |
 | S04 | Move zod schemas + DB types into `packages/shared`; web imports them | S03 | agent | todo |
 | S05 | Typed API client in shared (auth injection, error shape); `X-Clausly-Client` header; `GET /api/client-config` (`minSupportedVersion`) with tests | S04, S01 | agent | todo |
 | S06 | Web Playwright smoke for the core journey (sign in → upload → analysis → approve reminder → sign out) as the parity oracle | S02 | agent + owner (test account/env) | blocked-owner |
@@ -75,4 +75,4 @@ Phase A — repo foundation and the shared contract (backend/web-safe, no UI ris
 ## Run log (newest last; the routine appends one line per run)
 - 2026-10-05 — Plan merged (S00); bearer auth (S01) and repo organization (S02) in review together in #99.
 - 2026-10-05 — #99 merged: S01 and S02 done. Next: S03 (shared package).
-- 2026-12-16 — Web gates green on `main` (761 tests). S03 (`packages/shared` scaffold + npm workspaces) in review in #PR. Mobile docs corrected to the 4 MB upload cap.
+- 2026-12-16 — Web gates green on `main` (761 tests). S03 (`packages/shared` scaffold + npm workspaces) in review in #115. Mobile docs corrected to the 4 MB upload cap.

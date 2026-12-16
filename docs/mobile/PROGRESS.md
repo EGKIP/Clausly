@@ -75,4 +75,4 @@ Phase A — repo foundation and the shared contract (backend/web-safe, no UI ris
 ## Run log (newest last; the routine appends one line per run)
 - 2026-10-05 — Plan merged (S00); bearer auth (S01) and repo organization (S02) in review together in #99.
 - 2026-10-05 — #99 merged: S01 and S02 done. Next: S03 (shared package).
-- 2026-12-16 — Web gates green on `main` (761 tests). S03 (`packages/shared` scaffold + npm workspaces) in review in #115. Mobile docs corrected to the 4 MB upload cap.
+- 2026-12-16 — Web gates green on `main` (760 tests). S03 (`packages/shared` scaffold + npm workspaces) in review in #115. Mobile docs corrected to the 4 MB upload cap.

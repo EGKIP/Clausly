@@ -2,11 +2,14 @@
   "name": "clausly",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "next lint --dir src --dir packages",
     "test": "vitest run",
     "test:watch": "vitest"
   },

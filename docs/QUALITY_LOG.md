@@ -1487,3 +1487,28 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 ## 2026-12-14 (owner request: upload limit)
 
 - Lowered the stated and enforced upload limit from 25 MB to 4 MB (`src/lib/upload/limits.ts`). Vercel rejects request bodies over 4.5 MB, so larger files could never upload. Temporary until uploads go straight to storage. The storage bucket limit and migrations are unchanged.
+
+## 2026-12-16
+
+### Quality Gates
+- `main` (`6ce7502`, #113 and #114 merged): Build pass · Typecheck pass · Lint pass · Unit tests pass (760/760, 128 files) · E2E: none configured. CI on `main` green.
+- This branch: same gates pass (761/761, 129 files). `next build` route table is identical to `main`'s.
+- Vercel production runtime errors, last 7 days: one group, "Failed to find Server Action" on `/` (6 events, 1 user, 2026-12-16 01:22 UTC). That is a browser tab left open across a deploy, not a code defect.
+
+### Issues Found
+- No new P0–P2.
+- Reviewed #114 (4 MB upload limit): the route, upload modal, welcome page and empty state all read `src/lib/upload/limits.ts`; no 25 MB left in `src/`. Pasted text (250,000 chars) stays under the body cap.
+- P4, not fixed: the upload modal has no client-side size check, so a file over 4 MB is sent in full before the server (or Vercel's 413) rejects it. The error shown is correct.
+- P4: the mobile docs still said 25 MB. Corrected here.
+
+### Fixes Completed
+- None to web behavior.
+
+### Tests Added/Changed
+- `packages/shared/src/__tests__/index.test.ts` (scaffold smoke test).
+
+### Remaining Concerns
+- Still waiting on the owner: the Resend webhook subscription and hard-bounce cleanup (see 2026-12-05); a staging test account for E2E (S06).
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-rz0agb` (iOS step S03)

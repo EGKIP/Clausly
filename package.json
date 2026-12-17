@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint --dir src --dir packages",
-    "test": "vitest run",
+    "test": "vitest run && npm run typecheck -w @clausly/shared && npm test -w @clausly/shared",
     "test:watch": "vitest"
   },
   "dependencies": {

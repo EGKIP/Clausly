@@ -1512,3 +1512,29 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-rz0agb` (iOS step S03, PR #115)
+
+## 2026-12-17
+
+### Quality Gates
+- `main` (`6ce7502`) is unchanged since the last run. CI on `main` green.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (web 760/760, 128 files; shared package 1/1 plus its own typecheck) · E2E: none configured.
+- Vercel production runtime errors, last 48 h: only the known "Failed to find Server Action" group on `/` (6 events, 1 user, 2026-12-16 01:22 UTC, a tab open across a deploy). Nothing new.
+
+### Issues Found
+- No new P0–P2 on web.
+- From review of #115: a vitest cache file under `packages/shared/node_modules/` was committed, because `.gitignore` only ignored the root `node_modules`. Every test run dirtied the tree.
+- From review of #115: the shared package's "no DOM/Node types" rule was not enforced in CI (root `tsc` uses the web `dom` lib and root vitest ran the package test in jsdom).
+- Still P4, not fixed: the upload modal has no client-side size check (see 2026-12-16).
+
+### Fixes Completed
+- `.gitignore`: `node_modules/` at any depth; cache file removed from the index.
+- `package.json` `test`: `vitest run`, then the shared package's typecheck and tests. `vitest.config.ts` excludes `packages/**` so the package runs only under its own node config. Confirmed that adding `document.title` to shared code makes `npm test` fail.
+
+### Tests Added/Changed
+- No new tests; the existing shared smoke test now runs in the node environment.
+
+### Remaining Concerns
+- Still waiting on the owner: merge of #115, the Resend webhook subscription and hard-bounce cleanup (see 2026-12-05), and a staging test account for E2E (S06).
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-rz0agb` (PR #115, review fixes)

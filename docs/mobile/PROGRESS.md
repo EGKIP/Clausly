@@ -76,3 +76,4 @@ Phase A — repo foundation and the shared contract (backend/web-safe, no UI ris
 - 2026-10-05 — Plan merged (S00); bearer auth (S01) and repo organization (S02) in review together in #99.
 - 2026-10-05 — #99 merged: S01 and S02 done. Next: S03 (shared package).
 - 2026-12-16 — Web gates green on `main` (760 tests). S03 (`packages/shared` scaffold + npm workspaces) in review in #115. Mobile docs corrected to the 4 MB upload cap.
+- 2026-12-17 — Fixed review on #115 (S03): untracked a committed vitest cache file and ignore nested `node_modules/`; root `npm test` now also runs the shared package's own typecheck and node-env tests, so CI enforces "no DOM/Node" without a workflow change. No new step: S04 waits on #115 merging.

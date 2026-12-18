@@ -10,4 +10,11 @@ helpers. No UI code, no DOM or Node APIs, no secrets.
 - The root `npm test` runs both after the web tests, so CI's existing Test step
   fails if shared code uses a DOM- or Node-only API.
 
+## What lives here
+- `src/schemas.ts`: zod request schemas (reminders, notification preferences,
+  dates). The web re-exports them from `src/lib/validation`.
+- `src/database.ts`: the Supabase `Database` types. The web re-exports them from
+  `src/lib/supabase/types.ts`. When a migration changes the schema, update this
+  file (not the re-export).
+
 See `docs/mobile/PLAN.md` §2 and `docs/mobile/PROGRESS.md` (S03–S05).

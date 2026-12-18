@@ -9,7 +9,7 @@ import {
   reminderPatchSchema,
   reminderStatusSchema,
   reminderTypeSchema,
-} from "../schemas";
+} from "../index";
 
 describe("validation schemas", () => {
   it("validates document types", () => {

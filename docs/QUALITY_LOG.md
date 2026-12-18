@@ -1562,4 +1562,4 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 - Still waiting on the owner: the Resend webhook subscription and hard-bounce cleanup (see 2026-12-05), and a staging environment plus disposable test account for E2E (S06).
 
 ### PR/Branch
-- Branch: `claude/upbeat-newton-2pvd4t` (iOS step S04)
+- Branch: `claude/upbeat-newton-2pvd4t` (iOS step S04, PR #116)

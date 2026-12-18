@@ -8,8 +8,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["tests/setup.ts"],
-    // mobile/ has its own test runner (jest-expo).
-    exclude: ["**/node_modules/**", "mobile/**"],
+    // mobile/ has its own test runner (jest-expo). packages/* run under their
+    // own config (node env, no DOM) via the root `test` script.
+    exclude: ["**/node_modules/**", "mobile/**", "packages/**"],
   },
   resolve: {
     alias: {

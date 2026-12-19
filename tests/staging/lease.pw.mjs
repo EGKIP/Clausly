@@ -10,11 +10,13 @@ function required(name) {
 
 function stagingOrigin(name) {
   const url = new URL(required(name));
+  const hostname = url.hostname.replace(/\.$/, "");
   if (
     url.protocol !== "https:" || url.href !== `${url.origin}/` ||
-    /(^|\.)clausly\.app$/i.test(url.hostname)
+    /(^|\.)clausly\.app$/i.test(hostname) ||
+    hostname === "dbhgexdtnwqnicttghxf.supabase.co"
   ) {
-    throw new Error(`${name} must be an HTTPS staging origin outside clausly.app.`);
+    throw new Error(`${name} must be an HTTPS staging origin outside known production hosts.`);
   }
   return url.origin;
 }

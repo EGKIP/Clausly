@@ -8,7 +8,7 @@ step per run, and updates it. Humans may edit it too (reorder, add, mark owner s
 **Limit:** at most 2 mobile PRs open at once.
 
 ## Current focus
-Phase A — repo foundation and the shared contract (backend/web-safe, no UI risk). S04 in review. Next eligible after it merges: S05. S06 still needs owner action 4.
+Phase A — repo foundation and the shared contract (backend/web-safe, no UI risk). S05 in review. Next eligible after it merges: S07 (Expo scaffold). S06 still needs owner action 4.
 
 ## Steps
 
@@ -19,8 +19,8 @@ Phase A — repo foundation and the shared contract (backend/web-safe, no UI ris
 | S01 | Bearer-token auth on server Supabase client (ADR-0003) | S00 | agent | merged (#99) |
 | S02 | Repo organization: CLAUDE.md, README, docs index, config excludes for `mobile/`, PR template, CODEOWNERS, this tracker + routine | S00 | agent | merged (#99) |
 | S03 | `packages/shared` scaffold + npm workspaces (web stays at repo root); CI builds/tests it; web output unchanged | S02 | agent | merged (#115) |
-| S04 | Move zod schemas + DB types into `packages/shared`; web imports them | S03 | agent | in-review (#116) |
-| S05 | Typed API client in shared (auth injection, error shape); `X-Clausly-Client` header; `GET /api/client-config` (`minSupportedVersion`) with tests | S04, S01 | agent | todo |
+| S04 | Move zod schemas + DB types into `packages/shared`; web imports them | S03 | agent | merged (#116) |
+| S05 | Typed API client in shared (auth injection, error shape); `X-Clausly-Client` header; `GET /api/client-config` (`minSupportedVersion`) with tests | S04, S01 | agent | in-review (#118) |
 | S06 | Web Playwright smoke for the core journey (sign in → upload → analysis → approve reminder → sign out) as the parity oracle | S02 | agent + owner (test account/env) | blocked-owner |
 
 ### Phase B — App skeleton
@@ -78,3 +78,4 @@ Phase A — repo foundation and the shared contract (backend/web-safe, no UI ris
 - 2026-12-16 — Web gates green on `main` (760 tests). S03 (`packages/shared` scaffold + npm workspaces) in review in #115. Mobile docs corrected to the 4 MB upload cap.
 - 2026-12-17 — Fixed review on #115 (S03): untracked a committed vitest cache file and ignore nested `node_modules/`; root `npm test` now also runs the shared package's own typecheck and node-env tests, so CI enforces "no DOM/Node" without a workflow change. No new step: S04 waits on #115 merging.
 - 2026-12-18 — #115 merged (S03). Web gates green on `main` (760 tests), no production runtime errors in 48 h. S04 in review (#116): zod schemas and `Database` types moved into `packages/shared`; web re-exports them.
+- 2026-12-19 — #116 merged (S04), after a review fix that shares the reminder PATCH schema the route actually uses. S05 in review (#118): typed API client, `X-Clausly-Client` header, `GET /api/client-config`.

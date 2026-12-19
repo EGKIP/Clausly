@@ -17,7 +17,7 @@ describe("middleware OAuth fallback", () => {
   });
 
   it("forwards misplaced OAuth codes to the auth callback route", async () => {
-    const { middleware } = await import("../../middleware");
+    const { middleware } = await import("../middleware");
     const request = new NextRequest(
       "https://clausly.test/?code=oauth-code&next=%2Fdashboard"
     );

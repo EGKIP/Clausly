@@ -22,6 +22,25 @@ function stagingOrigin(name) {
 }
 
 let staging;
+let documentId;
+
+async function removeSmokeDocument(request, app) {
+  if (!documentId) return;
+  const url = `${app}/api/documents/${documentId}`;
+  const options = { maxRedirects: 0, timeout: 10_000 };
+  const result = await request.delete(url, options);
+  expect([200, 404], "disposable document cleanup status").toContain(result.status());
+  const detail = await request.get(url, options);
+  expect(detail.status(), "deleted document is no longer readable").toBe(404);
+  documentId = undefined;
+}
+
+// Playwright gives afterEach a separate timeout budget and keeps the
+// authenticated context alive until the hook finishes.
+test.afterEach(async ({ context }) => {
+  if (documentId) await removeSmokeDocument(context.request, staging.app);
+});
+
 test.beforeAll(() => {
   if (required("CLAUSLY_SMOKE_CONFIRM") !== "staging-only") {
     throw new Error("Set CLAUSLY_SMOKE_CONFIRM=staging-only for a disposable staging account.");
@@ -44,9 +63,7 @@ test("a new lease can be analyzed and its reminder approved", async ({ page, con
     return origin === app || origin === auth ? route.continue() : route.abort();
   });
 
-  let documentId;
-  let flowError;
-  try {
+  await test.step("run the authenticated lease flow", async () => {
     await test.step("sign in with the staging account", async () => {
       await page.goto(`${app}/login`);
       await page.locator('input[name="email"]').fill(email);
@@ -116,26 +133,11 @@ test("a new lease can be analyzed and its reminder approved", async ({ page, con
         expect.objectContaining({ id: reminder.id, status: "approved" }),
       );
     });
-  } catch (error) {
-    flowError = error;
-    throw error;
-  } finally {
-    if (documentId) {
-      try {
-        await test.step("clean up the document created by this run", async () => {
-          const result = await context.request.delete(`${app}/api/documents/${documentId}`, {
-            maxRedirects: 0,
-          });
-          expect(result.status(), "disposable document cleanup status").toBe(200);
-          const detail = await context.request.get(`${app}/api/documents/${documentId}`, { maxRedirects: 0 });
-          expect(detail.status(), "deleted document is no longer readable").toBe(404);
-        });
-      } catch (error) {
-        if (!flowError) throw error;
-        console.warn("Cleanup also failed. Check the disposable account for the staging-lease document.");
-      }
-    }
-  }
+  });
+
+  await test.step("clean up before ending the authenticated session", async () => {
+    await removeSmokeDocument(context.request, app);
+  });
 
   await test.step("sign out and verify the protected dashboard", async () => {
     await page.goto(`${app}/dashboard/settings`);

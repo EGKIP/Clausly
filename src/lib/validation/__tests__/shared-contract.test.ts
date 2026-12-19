@@ -23,8 +23,11 @@ describe("web validation re-exports the shared contract", () => {
     expect("reminderPatchSchema" in shared).toBe(false);
   });
 
-  it("re-exports every shared schema", () => {
-    const schemaNames = Object.keys(shared).filter((name) => name.endsWith("Schema"));
+  it("re-exports every shared request schema", () => {
+    // Request validators only; the client/response schemas (client header,
+    // client-config, error body) are used by the API client, not re-exported.
+    const clientContract = /^(client|apiError)/;
+    const schemaNames = Object.keys(shared).filter((name) => name.endsWith("Schema") && !clientContract.test(name));
     expect(schemaNames.length).toBeGreaterThan(0);
     for (const name of schemaNames) {
       const reExported = name in validation || name in reminderValidation;

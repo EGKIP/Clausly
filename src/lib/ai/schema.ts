@@ -1,16 +1,14 @@
 import { z } from "zod";
-import { documentTypeSchema, iso8601DateSchema, reminderTypeSchema } from "@/lib/validation/schemas";
+import {
+  documentTypeSchema,
+  iso8601DateSchema,
+  reminderOffsetSchema,
+  reminderTypeSchema,
+} from "@/lib/validation/schemas";
+
+export { reminderOffsetSchema };
 
 export const aiRiskLevelSchema = z.enum(["Low", "Medium", "High", "Needs Review"]);
-
-export const reminderOffsetSchema = z.enum([
-  "1_day_before",
-  "7_days_before",
-  "14_days_before",
-  "30_days_before",
-  "60_days_before",
-  "90_days_before",
-]);
 
 export const analysisClauseSchema = z.object({
   title: z.string().trim().min(1).max(160),
@@ -77,4 +75,4 @@ export type AnalysisClause = z.infer<typeof analysisClauseSchema>;
 export type AnalysisDate = z.infer<typeof analysisDateSchema>;
 export type AnalysisReminder = z.infer<typeof analysisReminderSchema>;
 export type AnalysisRiskLevel = z.infer<typeof aiRiskLevelSchema>;
-export type ReminderOffset = z.infer<typeof reminderOffsetSchema>;
+export type { ReminderOffset } from "@/lib/validation/schemas";

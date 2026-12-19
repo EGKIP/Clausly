@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reminderListQuerySchema, reminderPatchLifecycleSchema, toDbStatus } from "../validation";
+import { reminderListQuerySchema, reminderPatchLifecycleSchema, toDbStatus } from "../index";
 
 describe("reminder lifecycle validation", () => {
   it("accepts lifecycle patch fields and rejects status mutation", () => {

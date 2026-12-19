@@ -6,10 +6,9 @@ import {
   notificationPreferencesSchema,
   reminderChannelSchema,
   reminderCreateSchema,
-  reminderPatchSchema,
   reminderStatusSchema,
   reminderTypeSchema,
-} from "../schemas";
+} from "../index";
 
 describe("validation schemas", () => {
   it("validates document types", () => {
@@ -61,12 +60,6 @@ describe("validation schemas", () => {
     expect(reminderCreateSchema.parse(payload).title).toBe("Lease notice");
     expect(reminderCreateSchema.safeParse({ ...payload, documentId: "nope" }).success).toBe(false);
     expect(reminderCreateSchema.safeParse({ ...payload, extra: true }).success).toBe(false);
-  });
-
-  it("validates reminder patch payloads", () => {
-    expect(reminderPatchSchema.parse({ status: "approved" }).status).toBe("approved");
-    expect(reminderPatchSchema.safeParse({ status: "done" }).success).toBe(false);
-    expect(reminderPatchSchema.safeParse({ unexpected: "field" }).success).toBe(false);
   });
 
   it("validates notification preferences and defaults email to true", () => {

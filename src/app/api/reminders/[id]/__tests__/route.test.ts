@@ -82,6 +82,32 @@ describe("/api/reminders/[id]", () => {
     expect(response.status).toBe(400);
   });
 
+  it("accepts the shared PATCH contract through the route and rejects payloads outside it", async () => {
+    const document = seedDocument(userA);
+    const reminder = seedReminder(document.id, userA, { status: "suggested" });
+    const future = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+
+    const valid = await PATCH(
+      jsonRequest({ fire_on: future, reminder_time: "09:30" }, { method: "PATCH" }),
+      routeContext(reminder.id)
+    );
+    expect(valid.status).toBe(200);
+    expect(db().reminders[0]).toMatchObject({ fire_on: future, reminder_time: "09:30" });
+
+    // Status changes go through /approve and DELETE, not PATCH.
+    const statusChange = await PATCH(jsonRequest({ status: "approved" }, { method: "PATCH" }), routeContext(reminder.id));
+    expect(statusChange.status).toBe(400);
+    // camelCase fields are not part of the PATCH contract.
+    const camelCase = await PATCH(jsonRequest({ fireOn: future }, { method: "PATCH" }), routeContext(reminder.id));
+    expect(camelCase.status).toBe(400);
+    const empty = await PATCH(jsonRequest({}, { method: "PATCH" }), routeContext(reminder.id));
+    expect(empty.status).toBe(400);
+    const badTime = await PATCH(jsonRequest({ reminder_time: "25:00" }, { method: "PATCH" }), routeContext(reminder.id));
+    expect(badTime.status).toBe(400);
+
+    expect(db().reminders[0].status).toBe("suggested");
+  });
+
   it("returns 409 when patching a sent reminder", async () => {
     const document = seedDocument(userA);
     const reminder = seedReminder(document.id, userA, { status: "sent", title: "Already sent" });

@@ -1538,3 +1538,51 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-rz0agb` (PR #115, review fixes)
+
+## 2026-12-18
+
+### Quality Gates
+- `main` (`bf10f15`, #115 merged): Build pass · Typecheck pass · Lint pass · Unit tests pass (web 760/760, shared 1/1) · E2E: none configured.
+- This branch: Build pass · Typecheck pass · Lint pass · Unit tests pass (web 752/752, shared 11/11 plus its own typecheck; the 10 schema tests moved from web to shared, 2 contract tests added).
+- Vercel production runtime errors, last 48 h: none.
+
+### Issues Found
+- No new P0–P3 on web.
+- Still P4, not fixed: the upload modal has no client-side size check before sending (the server and 413 paths already show a clear message).
+
+### Fixes Completed
+- iOS S04: the zod request schemas (`src/lib/validation/schemas.ts`) and the Supabase `Database` types (`src/lib/supabase/types.ts`) now live in `packages/shared` (`src/schemas.ts`, `src/database.ts`). The web files re-export them, so existing imports are unchanged. `reminderOffsetSchema` is defined once in shared (it was duplicated between the validation and AI schemas). `next.config.ts` adds `transpilePackages: ["@clausly/shared"]` because the package ships TypeScript source.
+- No behavior change: the same schema objects validate the same requests.
+
+### Tests Added/Changed
+- `packages/shared/src/__tests__/schemas.test.ts` (moved from web; now runs in the node environment).
+- `src/lib/validation/__tests__/shared-contract.test.ts`: the web validation module and the AI schema use the exact shared schema objects, and every shared schema is re-exported.
+
+### Remaining Concerns
+- Still waiting on the owner: the Resend webhook subscription and hard-bounce cleanup (see 2026-12-05), and a staging environment plus disposable test account for E2E (S06).
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-2pvd4t` (iOS step S04, PR #116)
+
+## 2026-12-19
+
+### Quality Gates
+- Branch `claude/upbeat-newton-2pvd4t` (PR #116): clean `npm ci`, Lint pass · Typecheck pass · Unit tests pass (web 749/749, shared 15/15 plus its own typecheck) · Build pass (63/63 pages).
+
+### Issues Found
+- **P2 (found in review of #116, fixed before merge):** the shared package exported `reminderPatchSchema` (camelCase fields plus `status`), but `PATCH /api/reminders/[id]` actually validates with `reminderPatchLifecycleSchema` from `src/lib/reminders/validation.ts` (snake_case `fire_on` / `reminder_time`, no `status`). The two give opposite results for the same payload. Web behavior was unaffected (no route used the legacy schema), but a mobile client built against the shared export (S05) would have sent payloads the route rejects.
+
+### Fixes Completed
+- The route's reminder schemas (`reminderListQuerySchema`, `reminderPatchLifecycleSchema`, `reminderApproveSchema`, status enums, `toDbStatus`) moved into `packages/shared/src/reminders.ts`. `src/lib/reminders/validation.ts` re-exports them, so the routes are unchanged.
+- The unused `reminderPatchSchema` is removed from shared and from the web re-export.
+- Root `package.json` declares `@clausly/shared` as a dependency (the workspace link was implicit).
+
+### Tests Added/Changed
+- `PATCH /api/reminders/[id]` route test: `{fire_on, reminder_time}` is accepted; `{status}`, camelCase `fireOn`, an empty body and an invalid time are rejected with 400.
+- The reminder validation tests moved to the shared package. The contract test checks that the routes' reminder schemas are the shared objects, and that the legacy schema is gone.
+
+### Remaining Concerns
+- CI does not run `npm run build`; the Vercel preview is the only build signal on PRs. Worth a separate, clearly labeled workflow PR.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-2pvd4t` (iOS step S04, PR #116, review fix)

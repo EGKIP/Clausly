@@ -6,4 +6,5 @@
 export const SHARED_CONTRACT_VERSION = 1 as const;
 
 export * from "./schemas";
+export * from "./reminders";
 export type { Database, Json } from "./database";

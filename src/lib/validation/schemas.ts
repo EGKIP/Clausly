@@ -10,7 +10,6 @@ export {
   reminderCreateSchema,
   reminderOffsetSchema,
   reminderOffsetValues,
-  reminderPatchSchema,
   reminderStatusSchema,
   reminderTypeSchema,
   validationIssues,

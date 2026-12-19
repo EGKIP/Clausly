@@ -74,11 +74,6 @@ export const reminderCreateSchema = z.object({
   channel: reminderChannelSchema,
 }).strict();
 
-export const reminderPatchSchema = reminderCreateSchema
-  .partial()
-  .extend({ status: reminderStatusSchema.optional() })
-  .strict();
-
 export function validationIssues(error: z.ZodError) {
   return error.issues.map((issue) => ({
     path: issue.path.join("."),

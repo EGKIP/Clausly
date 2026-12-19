@@ -1563,3 +1563,26 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-2pvd4t` (iOS step S04, PR #116)
+
+## 2026-12-19
+
+### Quality Gates
+- Branch `claude/upbeat-newton-2pvd4t` (PR #116): clean `npm ci`, Lint pass · Typecheck pass · Unit tests pass (web 749/749, shared 15/15 plus its own typecheck) · Build pass (63/63 pages).
+
+### Issues Found
+- **P2 (found in review of #116, fixed before merge):** the shared package exported `reminderPatchSchema` (camelCase fields plus `status`), but `PATCH /api/reminders/[id]` actually validates with `reminderPatchLifecycleSchema` from `src/lib/reminders/validation.ts` (snake_case `fire_on` / `reminder_time`, no `status`). The two give opposite results for the same payload. Web behavior was unaffected (no route used the legacy schema), but a mobile client built against the shared export (S05) would have sent payloads the route rejects.
+
+### Fixes Completed
+- The route's reminder schemas (`reminderListQuerySchema`, `reminderPatchLifecycleSchema`, `reminderApproveSchema`, status enums, `toDbStatus`) moved into `packages/shared/src/reminders.ts`. `src/lib/reminders/validation.ts` re-exports them, so the routes are unchanged.
+- The unused `reminderPatchSchema` is removed from shared and from the web re-export.
+- Root `package.json` declares `@clausly/shared` as a dependency (the workspace link was implicit).
+
+### Tests Added/Changed
+- `PATCH /api/reminders/[id]` route test: `{fire_on, reminder_time}` is accepted; `{status}`, camelCase `fireOn`, an empty body and an invalid time are rejected with 400.
+- The reminder validation tests moved to the shared package. The contract test checks that the routes' reminder schemas are the shared objects, and that the legacy schema is gone.
+
+### Remaining Concerns
+- CI does not run `npm run build`; the Vercel preview is the only build signal on PRs. Worth a separate, clearly labeled workflow PR.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-2pvd4t` (iOS step S04, PR #116, review fix)

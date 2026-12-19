@@ -13,6 +13,9 @@ helpers. No UI code, no DOM or Node APIs, no secrets.
 ## What lives here
 - `src/schemas.ts`: zod request schemas (reminders, notification preferences,
   dates). The web re-exports them from `src/lib/validation`.
+- `src/reminders.ts`: the reminder schemas the API routes validate with (list
+  query, PATCH edits, approval overrides; snake_case fields). The web
+  re-exports them from `src/lib/reminders/validation.ts`.
 - `src/database.ts`: the Supabase `Database` types. The web re-exports them from
   `src/lib/supabase/types.ts`. When a migration changes the schema, update this
   file (not the re-export).

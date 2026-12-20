@@ -26,7 +26,7 @@ Phase B — app skeleton. Phase A is merged except S06 (needs owner action 4). S
 ### Phase B — App skeleton
 | ID | Step | Needs | Who | Status |
 |---|---|---|---|---|
-| S07 | Expo + TypeScript scaffold in `mobile/`; jest-expo; lint; separate CI job (web job untouched) | S05 | agent | in-review (PR pending) |
+| S07 | Expo + TypeScript scaffold in `mobile/`; jest-expo; lint; separate CI job (web job untouched) | S05 | agent | in-review (#119) |
 | S08 | Design tokens mapped from web + navigation shell (tabs: Documents, Reminders, Settings) | S07 | agent | todo |
 | S09 | Email/password sign-in with Supabase; tokens in secure storage; session restore; sign-out | S08, S01 | agent | todo |
 | S10 | Sign in with Apple + Google (PKCE deep link) | S09 | agent + owner (Apple/Google config) | blocked-owner |
@@ -79,4 +79,4 @@ Phase B — app skeleton. Phase A is merged except S06 (needs owner action 4). S
 - 2026-12-17 — Fixed review on #115 (S03): untracked a committed vitest cache file and ignore nested `node_modules/`; root `npm test` now also runs the shared package's own typecheck and node-env tests, so CI enforces "no DOM/Node" without a workflow change. No new step: S04 waits on #115 merging.
 - 2026-12-18 — #115 merged (S03). Web gates green on `main` (760 tests), no production runtime errors in 48 h. S04 in review (#116): zod schemas and `Database` types moved into `packages/shared`; web re-exports them.
 - 2026-12-19 — #116 merged (S04), after a review fix that shares the reminder PATCH schema the route actually uses. S05 in review (#118): typed API client, `X-Clausly-Client` header, `GET /api/client-config`.
-- 2026-12-20 — #118 merged (S05). Web gates green on `main` (757 + 26 tests), no production runtime errors in 48 h. S07 in review: Expo SDK 58 + TypeScript scaffold in `mobile/` with jest-expo, ESLint and a separate `Mobile lint, typecheck, and test` CI job.
+- 2026-12-20 — #118 merged (S05). Web gates green on `main` (757 + 26 tests), no production runtime errors in 48 h. S07 in review (#119): Expo SDK 58 + TypeScript scaffold in `mobile/` with jest-expo, ESLint and a separate `Mobile lint, typecheck, and test` CI job.

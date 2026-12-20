@@ -1636,4 +1636,4 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 - CI still does not run `npm run build`; the Vercel preview is the build signal.
 
 ### PR/Branch
-- Branch: `claude/upbeat-newton-lhnu9g` (iOS step S07)
+- Branch: `claude/upbeat-newton-lhnu9g` (iOS step S07, PR #119)

@@ -1637,3 +1637,27 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-lhnu9g` (iOS step S07, PR #119)
+
+## 2026-12-21 (middleware location)
+
+### Quality Gates
+- `main` (`0f09b51`, #119 merged): web Lint pass · Typecheck pass · Unit tests pass (757 + shared 26) · Build pass. Mobile lint/typecheck/test pass (2/2). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 759/759, shared 26/26) · Build pass, and the build output now lists `ƒ Middleware`.
+
+### Issues Found
+- **P1:** `middleware.ts` sat at the repo root while the app lives in `src/app`. Next.js only compiles middleware next to the app directory, so the production build had an empty `middleware-manifest.json`: signed-out visits to `/dashboard/*` were not redirected to `/login`, the onboarding redirect to `/dashboard/welcome` never ran, misplaced OAuth `?code=` values were not forwarded to `/auth/callback`, and Supabase session cookies were not refreshed by middleware. Data stayed protected by RLS and the API routes' own auth checks. Found through the staging smoke work on #117.
+- Supabase security advisors unchanged (leaked-password protection off, `vector` in `public`, `delete_account` callable by `authenticated`, guarded by `auth.uid()`).
+
+### Fixes Completed
+- Moved `middleware.ts` to `src/middleware.ts` with no code changes. The same move is in draft #117, so the two do not conflict.
+
+### Tests Added/Changed
+- `src/__tests__/middleware-location.test.ts`: middleware lives in `src/` beside `src/app`, with no root-level copy.
+- `src/__tests__/middleware.test.ts`: import path updated.
+
+### Remaining Concerns
+- CI does not run `npm run build`, which is where this would have shown up; the Vercel preview's build output (`ƒ Middleware`) is the signal.
+- iOS S08 is held this run: a P1 web fix comes first, per the routine.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-mw500q`

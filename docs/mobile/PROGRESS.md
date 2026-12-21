@@ -8,7 +8,7 @@ step per run, and updates it. Humans may edit it too (reorder, add, mark owner s
 **Limit:** at most 2 mobile PRs open at once.
 
 ## Current focus
-Phase B — app skeleton. Phase A is merged except S06 (needs owner action 4). S07 (Expo scaffold) in review. Next eligible after it merges: S08 (design tokens + navigation shell).
+Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #117). S07 (Expo scaffold) merged. Next eligible: S08 (design tokens + navigation shell).
 
 ## Steps
 
@@ -26,7 +26,7 @@ Phase B — app skeleton. Phase A is merged except S06 (needs owner action 4). S
 ### Phase B — App skeleton
 | ID | Step | Needs | Who | Status |
 |---|---|---|---|---|
-| S07 | Expo + TypeScript scaffold in `mobile/`; jest-expo; lint; separate CI job (web job untouched) | S05 | agent | in-review (#119) |
+| S07 | Expo + TypeScript scaffold in `mobile/`; jest-expo; lint; separate CI job (web job untouched) | S05 | agent | merged (#119) |
 | S08 | Design tokens mapped from web + navigation shell (tabs: Documents, Reminders, Settings) | S07 | agent | todo |
 | S09 | Email/password sign-in with Supabase; tokens in secure storage; session restore; sign-out | S08, S01 | agent | todo |
 | S10 | Sign in with Apple + Google (PKCE deep link) | S09 | agent + owner (Apple/Google config) | blocked-owner |
@@ -80,3 +80,4 @@ Phase B — app skeleton. Phase A is merged except S06 (needs owner action 4). S
 - 2026-12-18 — #115 merged (S03). Web gates green on `main` (760 tests), no production runtime errors in 48 h. S04 in review (#116): zod schemas and `Database` types moved into `packages/shared`; web re-exports them.
 - 2026-12-19 — #116 merged (S04), after a review fix that shares the reminder PATCH schema the route actually uses. S05 in review (#118): typed API client, `X-Clausly-Client` header, `GET /api/client-config`.
 - 2026-12-20 — #118 merged (S05). Web gates green on `main` (757 + 26 tests), no production runtime errors in 48 h. S07 in review (#119): Expo SDK 58 + TypeScript scaffold in `mobile/` with jest-expo, ESLint and a separate `Mobile lint, typecheck, and test` CI job.
+- 2026-12-21 — #119 merged (S07). P1 web fix first: `middleware.ts` was at the repo root, so Next.js never compiled it (no dashboard sign-in redirect, onboarding redirect, OAuth code forwarding or session refresh). Moved to `src/middleware.ts` with a regression test. S08 held to the next run.

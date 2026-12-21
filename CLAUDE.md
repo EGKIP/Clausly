@@ -14,7 +14,7 @@ it → summary, clauses, risk, dates → user-approved reminders. It provides le
 | `supabase/migrations/` | The one DB migration history for every client. |
 | `tests/` + `src/**/__tests__` | Vitest unit tests (jsdom). |
 | `packages/shared/` | `@clausly/shared` (npm workspace): schemas/types/API client shared by web and mobile. Root lint/tsc/vitest cover it. |
-| `mobile/` | *(planned, S07)* Expo / React Native iOS app. Has its own toolchain; excluded from web tsc/lint/vitest. |
+| `mobile/` | Expo / React Native iOS app (own `package.json` + lockfile, not a workspace). Has its own toolchain (`npm run lint`, `npm run typecheck`, `npm test` inside `mobile/`); excluded from web tsc/lint/vitest. |
 | `docs/` | `adr/` decisions, `briefs/` feature tracks, `mobile/` iOS plan, `QUALITY_LOG.md`. |
 
 ## Commands (all must pass before a PR)
@@ -26,7 +26,7 @@ npx tsc --noEmit
 npm test
 npm run build
 ```
-CI (`.github/workflows/ci.yml`, check name **"Lint, typecheck, and test"**) runs the first four. Keep that check name — do not rename it.
+CI (`.github/workflows/ci.yml`, check name **"Lint, typecheck, and test"**) runs the first four. Keep that check name — do not rename it. A separate job, **"Mobile lint, typecheck, and test"**, runs the same gates inside `mobile/`.
 
 ## Production safety rules
 

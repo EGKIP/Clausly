@@ -1661,3 +1661,29 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-mw500q`
+
+## 2026-12-22 (middleware redirect tests)
+
+### Quality Gates
+- `main` (`0f09b51`): web Lint pass · Typecheck pass · Unit tests pass (757 + shared 26) · Build pass, still with an empty middleware manifest until #120 merges. Mobile lint/typecheck/test pass (2/2). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 764/764, shared 26/26) · Build pass and lists `ƒ Middleware`. Mobile gates pass.
+
+### Issues Found
+- The P1 from 2026-12-21 stays open on `main` until #120 merges.
+- Review of #120: the two redirects that go live with the move (signed-out `/dashboard` to `/login`, and onboarding to `/dashboard/welcome`) had no unit tests.
+- P3, not fixed here: the onboarding redirect drops the original destination, treats a failed profile read as "not onboarded", and does not carry refreshed session cookies onto the redirect response.
+- Supabase security advisors unchanged.
+
+### Fixes Completed
+- None in runtime code; `src/middleware.ts` is unchanged since the review.
+
+### Tests Added/Changed
+- `src/__tests__/middleware.test.ts`: signed-out dashboard visits go to login with the destination in `next`; public pages are not redirected; users who have not onboarded go to the welcome page; the welcome page does not loop; onboarded users pass through. The file now runs in the node environment, because jsdom's `Headers` is rejected by `NextResponse.next`.
+
+### Remaining Concerns
+- `users.onboarded_at` was added without a backfill, so existing users who never clicked through the welcome page will see it once after #120 merges.
+- The full staging smoke (#117) has not run end to end, so the redirects are verified by unit tests and build output only.
+- iOS S08 stays held while the P1 is open.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-mw500q` (PR #120, review follow-up)

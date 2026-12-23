@@ -114,7 +114,7 @@ test("a new lease can be analyzed and its reminder approved", async ({ page, con
       const reminders = page.locator("section").filter({
         has: page.getByRole("heading", { name: /^Reminders.*suggested.*approved/i }),
       });
-      const approve = reminders.getByRole("button", { name: "Approve", exact: true });
+      const approve = reminders.getByRole("button", { name: "Approve", exact: true }).first();
       await expect(approve).toBeEnabled({ timeout: 25_000 });
       const [approval] = await Promise.all([
         page.waitForResponse((result) =>

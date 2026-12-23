@@ -1637,3 +1637,53 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-lhnu9g` (iOS step S07, PR #119)
+
+## 2026-12-21 (middleware location)
+
+### Quality Gates
+- `main` (`0f09b51`, #119 merged): web Lint pass · Typecheck pass · Unit tests pass (757 + shared 26) · Build pass. Mobile lint/typecheck/test pass (2/2). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 759/759, shared 26/26) · Build pass, and the build output now lists `ƒ Middleware`.
+
+### Issues Found
+- **P1:** `middleware.ts` sat at the repo root while the app lives in `src/app`. Next.js only compiles middleware next to the app directory, so the production build had an empty `middleware-manifest.json`: signed-out visits to `/dashboard/*` were not redirected to `/login`, the onboarding redirect to `/dashboard/welcome` never ran, misplaced OAuth `?code=` values were not forwarded to `/auth/callback`, and Supabase session cookies were not refreshed by middleware. Data stayed protected by RLS and the API routes' own auth checks. Found through the staging smoke work on #117.
+- Supabase security advisors unchanged (leaked-password protection off, `vector` in `public`, `delete_account` callable by `authenticated`, guarded by `auth.uid()`).
+
+### Fixes Completed
+- Moved `middleware.ts` to `src/middleware.ts` with no code changes. The same move is in draft #117, so the two do not conflict.
+
+### Tests Added/Changed
+- `src/__tests__/middleware-location.test.ts`: middleware lives in `src/` beside `src/app`, with no root-level copy.
+- `src/__tests__/middleware.test.ts`: import path updated.
+
+### Remaining Concerns
+- CI does not run `npm run build`, which is where this would have shown up; the Vercel preview's build output (`ƒ Middleware`) is the signal.
+- iOS S08 is held this run: a P1 web fix comes first, per the routine.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-mw500q`
+
+## 2026-12-22 (middleware redirect tests)
+
+### Quality Gates
+- `main` (`0f09b51`): web Lint pass · Typecheck pass · Unit tests pass (757 + shared 26) · Build pass, still with an empty middleware manifest until #120 merges. Mobile lint/typecheck/test pass (2/2). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 764/764, shared 26/26) · Build pass and lists `ƒ Middleware`. Mobile gates pass.
+
+### Issues Found
+- The P1 from 2026-12-21 stays open on `main` until #120 merges.
+- Review of #120: the two redirects that go live with the move (signed-out `/dashboard` to `/login`, and onboarding to `/dashboard/welcome`) had no unit tests.
+- P3, not fixed here: the onboarding redirect drops the original destination, treats a failed profile read as "not onboarded", and does not carry refreshed session cookies onto the redirect response.
+- Supabase security advisors unchanged.
+
+### Fixes Completed
+- None in runtime code; `src/middleware.ts` is unchanged since the review.
+
+### Tests Added/Changed
+- `src/__tests__/middleware.test.ts`: signed-out dashboard visits go to login with the destination in `next`; public pages are not redirected; users who have not onboarded go to the welcome page; the welcome page does not loop; onboarded users pass through. The file now runs in the node environment, because jsdom's `Headers` is rejected by `NextResponse.next`.
+
+### Remaining Concerns
+- `users.onboarded_at` was added without a backfill, so existing users who never clicked through the welcome page will see it once after #120 merges.
+- The full staging smoke (#117) has not run end to end, so the redirects are verified by unit tests and build output only.
+- iOS S08 stays held while the P1 is open.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-mw500q` (PR #120, review follow-up)

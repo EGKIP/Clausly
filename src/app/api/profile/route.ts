@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { profilePatchSchema, type Profile } from "@clausly/shared";
+import type { Profile } from "@clausly/shared";
 import { AUDIT_ACTIONS } from "@/lib/audit/actions";
 import { auditRequestMetadata, recordAuditEvent } from "@/lib/audit/log";
 import { canUploadDocument } from "@/lib/billing/plan";
 import { getStripe } from "@/lib/billing/stripe";
 import { createClient } from "@/lib/supabase/server";
-import { notificationPreferencesSchema, validationIssues } from "@/lib/validation/schemas";
+import { notificationPreferencesSchema, profilePatchSchema, validationIssues } from "@/lib/validation/schemas";
 import type { PlanName } from "@/lib/billing/limits";
 import type { Json } from "@/lib/supabase/types";
 

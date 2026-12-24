@@ -76,9 +76,8 @@ export function SignInScreen({ configured = true }: { configured?: boolean }) {
           <Logomark size={32} />
           <Text style={{ fontFamily: serif, fontSize: 22, color: colors.foreground }}>Clausly</Text>
         </View>
-        {/* The one moving thing on the screen: a quote that rolls up. It takes the
-            free space so the form stays anchored at the bottom. */}
-        <View style={{ flexGrow: 1, justifyContent: "center", paddingVertical: spacing.xxl }}>
+        {/* The one moving thing on the screen: a quote that rolls up, kept close to the form. */}
+        <View style={{ marginTop: spacing.xxl, marginBottom: spacing.xl }}>
           <TrustQuotes serif={serif} />
         </View>
         <Text accessibilityRole="header" style={{ ...typography.title, color: colors.foreground }}>

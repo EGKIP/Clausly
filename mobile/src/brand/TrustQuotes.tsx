@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Animated, Keyboard, Text, View } from "react-native";
+import { Animated, Easing, Keyboard, Text, View } from "react-native";
 import { spacing, typography } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
 import { useReducedMotion } from "./useReducedMotion";
@@ -23,6 +23,8 @@ export function TrustQuotes({ serif }: { serif: string }) {
   const [index, setIndex] = useState(0);
   const [typing, setTyping] = useState(false);
   const [opacity] = useState(() => new Animated.Value(1));
+  // 0 = resting, -1 = lifted out (exit), +1 = waiting below (enter).
+  const [lift] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const show = Keyboard.addListener("keyboardWillShow", () => setTyping(true));
@@ -36,13 +38,21 @@ export function TrustQuotes({ serif }: { serif: string }) {
   useEffect(() => {
     if (reduced || typing) return undefined;
     const timer = setInterval(() => {
-      Animated.timing(opacity, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => {
+      // Roll upward: the current quote floats up and fades, the next rises into place.
+      Animated.parallel([
+        Animated.timing(opacity, { toValue: 0, duration: 380, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.timing(lift, { toValue: -1, duration: 380, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      ]).start(() => {
         setIndex((value) => (value + 1) % TRUST_QUOTES.length);
-        Animated.timing(opacity, { toValue: 1, duration: 450, useNativeDriver: true }).start();
+        lift.setValue(1);
+        Animated.parallel([
+          Animated.timing(opacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+          Animated.timing(lift, { toValue: 0, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        ]).start();
       });
     }, ROTATE_MS);
     return () => clearInterval(timer);
-  }, [reduced, typing, opacity]);
+  }, [reduced, typing, opacity, lift]);
 
   const item = TRUST_QUOTES[index];
   return (
@@ -51,7 +61,7 @@ export function TrustQuotes({ serif }: { serif: string }) {
       accessibilityLabel={`${item.label}. ${item.quote}`}
       style={{ borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: spacing.lg, minHeight: 112 }}
     >
-      <Animated.View style={{ opacity }}>
+      <Animated.View style={{ opacity, transform: [{ translateY: lift.interpolate({ inputRange: [-1, 1], outputRange: [-14, 14] }) }] }}>
         <Text style={{ ...typography.caption, letterSpacing: 1.6, textTransform: "uppercase", color: colors.faint }}>
           {item.label}
         </Text>

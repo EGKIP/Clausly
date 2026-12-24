@@ -9,6 +9,9 @@ import app from "../../app.json";
 export const MAX_UPLOAD_MB = 4; // keep in step with src/lib/upload/limits.ts
 export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
+// Bounded so a stalled connection fails with a clear message instead of hanging forever.
+export const UPLOAD_TIMEOUT_MS = 120_000;
+
 export const CLIENT_HEADER_VALUE = `ios/${app.expo.version}`;
 
 export type PickedFile = { uri: string; name: string; mimeType?: string | null; size?: number | null };
@@ -73,6 +76,7 @@ export function uploadContract(options: UploadOptions): Promise<{ id: string }> 
       xhr.setRequestHeader("Authorization", `Bearer ${token}`);
       xhr.setRequestHeader("X-Clausly-Client", CLIENT_HEADER_VALUE);
       xhr.setRequestHeader("Accept", "application/json");
+      xhr.timeout = UPLOAD_TIMEOUT_MS;
       if (xhr.upload) {
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable && event.total > 0) options.onProgress?.(event.loaded / event.total);

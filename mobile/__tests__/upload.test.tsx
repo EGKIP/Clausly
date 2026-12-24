@@ -7,6 +7,7 @@ import {
   CLIENT_HEADER_VALUE,
   MAX_UPLOAD_BYTES,
   TOO_LARGE_MESSAGE,
+  UPLOAD_TIMEOUT_MS,
   UploadError,
   describeFailure,
   uploadContract,
@@ -36,6 +37,23 @@ async function renderWith(uploader?: Uploader, source = sourceReturning([makeDoc
 }
 
 describe("upload flow", () => {
+  it("does not start an upload if the picker finishes after the screen is gone", async () => {
+    let resolvePick!: (f: typeof FILE | null) => void;
+    const uploader: Uploader = {
+      pick: jest.fn(() => new Promise<typeof FILE | null>((resolve) => (resolvePick = resolve))),
+      upload: jest.fn(),
+    };
+    const fake = createFakeAuth(makeSession());
+    const view = await render(
+      <App client={fake.client} documentsSource={sourceReturning([makeDoc()])} queryClient={testQueryClient()} uploader={uploader} />,
+    );
+    await screen.findByText("Apartment lease");
+    await fireEvent.press(screen.getByLabelText("Upload a contract"));
+    await view.unmount(); // e.g. signed out while the system picker was open
+    await act(async () => resolvePick(FILE));
+    expect(uploader.upload).not.toHaveBeenCalled();
+  });
+
   it("picks a file, shows progress, then confirms and refreshes the list", async () => {
     let progress!: (f: number) => void;
     let finish!: () => void;
@@ -159,6 +177,15 @@ describe("uploadContract transport", () => {
     const server = describeFailure(500, { error: "duplicate key value violates constraint" });
     expect(server.kind).toBe("server");
     expect(server.message).not.toMatch(/constraint/); // never echo 5xx internals
+  });
+
+  it("sets a bounded timeout and reports a timeout as a connection failure", async () => {
+    const xhr = fakeXhr(0, "") as ReturnType<typeof fakeXhr> & { timeout?: number };
+    xhr.send = jest.fn(function () {
+      xhr.ontimeout();
+    });
+    await expect(uploadContract({ ...base, createRequest: () => xhr as never })).rejects.toMatchObject({ kind: "network" });
+    expect(xhr.timeout).toBe(UPLOAD_TIMEOUT_MS);
   });
 
   it("surfaces a network failure", async () => {

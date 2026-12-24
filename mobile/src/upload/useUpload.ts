@@ -46,9 +46,18 @@ export function useUpload() {
   const [state, setState] = useState<UploadState>({ kind: "idle" });
   const abortRef = useRef<AbortController | null>(null);
   const busy = useRef(false);
+  const mounted = useRef(true);
 
   // Leaving the screen (or signing out, which unmounts it) abandons the request.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // `mounted` also covers a picker that finishes after unmount: no controller
+  // exists yet then, so without it the upload would still start.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const start = useCallback(async () => {
     if (busy.current) return;
@@ -69,16 +78,17 @@ export function useUpload() {
     busy.current = true;
     try {
       const file = await uploader.pick();
-      if (!file) return; // cancelled in the picker
+      if (!file || !mounted.current) return; // cancelled, or the screen is gone
       const controller = new AbortController();
       abortRef.current = controller;
       setState({ kind: "uploading", name: file.name, progress: 0 });
       await uploader.upload(file, (progress) => setState({ kind: "uploading", name: file.name, progress }), controller.signal);
+      if (!mounted.current) return;
       setState({ kind: "done", name: file.name });
       // The new row appears (as "Analyzing") once the list refetches.
       await queryClient.invalidateQueries({ queryKey: ["documents", userId] });
     } catch (error) {
-      if (error instanceof UploadError && error.kind === "cancelled") return;
+      if (!mounted.current || (error instanceof UploadError && error.kind === "cancelled")) return;
       setState({
         kind: "error",
         message: error instanceof UploadError ? error.message : "Couldn't upload this contract. Please try again.",

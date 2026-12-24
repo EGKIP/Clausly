@@ -19,3 +19,11 @@ export function readConfig(
   if (!supabaseUrl || !supabaseAnonKey) return null;
   return { supabaseUrl, supabaseAnonKey };
 }
+
+// Origin of the Clausly web app that serves /api/* (e.g. https://staging.example.com).
+// Optional: without it the app still reads documents but upload is unavailable.
+// Direct `process.env.EXPO_PUBLIC_API_URL` reference so Expo inlines it (see above).
+export function readApiUrl(raw: string | undefined = process.env.EXPO_PUBLIC_API_URL): string | null {
+  const value = raw?.trim().replace(/\/+$/, "");
+  return value ? value : null;
+}

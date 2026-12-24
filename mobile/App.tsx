@@ -7,6 +7,7 @@ import { readConfig } from "./src/config";
 import { clearDocumentsCache } from "./src/documents/cache";
 import { DocumentsProvider } from "./src/documents/DocumentsProvider";
 import { createSupabaseDocumentsSource, emptyDocumentsSource, type DocumentsSource } from "./src/documents/source";
+import { UploaderContext, type Uploader } from "./src/upload/useUpload";
 import { RootTabs } from "./src/navigation/RootTabs";
 import { RestoringScreen } from "./src/screens/RestoringScreen";
 import { SignInScreen } from "./src/screens/SignInScreen";
@@ -49,10 +50,12 @@ export default function App({
   client,
   documentsSource,
   queryClient: injectedQueryClient,
+  uploader,
 }: {
   client?: AuthClient;
   documentsSource?: DocumentsSource;
   queryClient?: QueryClient;
+  uploader?: Uploader;
 }) {
   const config = useMemo(() => readConfig(), []);
   const supabase = useMemo(() => (config ? createSupabaseClient(config) : null), [config]);
@@ -76,7 +79,9 @@ export default function App({
         <QueryClientProvider client={queryClient}>
           <AuthProvider client={authClient}>
             <DocumentsProvider source={source}>
-              <Gate configured={Boolean(client ?? config)} />
+              <UploaderContext.Provider value={uploader}>
+                <Gate configured={Boolean(client ?? config)} />
+              </UploaderContext.Provider>
             </DocumentsProvider>
           </AuthProvider>
         </QueryClientProvider>

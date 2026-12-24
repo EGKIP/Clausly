@@ -8,7 +8,7 @@ step per run, and updates it. Humans may edit it too (reorder, add, mark owner s
 **Limit:** at most 2 mobile PRs open at once.
 
 ## Current focus
-Phase C — core journey. Phase A is merged. Phase B is merged except S10, which is blocked on owner Apple/Google config. S11 (documents list) merged; S12 (document detail) in review.
+Phase C — core journey. Phase A is merged. Phase B is merged except S10, which is blocked on owner Apple/Google config. S11 (documents list) merged; S12 (document detail) merged; S13 (upload) in review.
 
 ## Steps
 
@@ -35,8 +35,8 @@ Phase C — core journey. Phase A is merged. Phase B is merged except S10, which
 | ID | Step | Needs | Who | Status |
 |---|---|---|---|---|
 | S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | merged (#123) |
-| S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | in-review (#125) |
-| S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | todo |
+| S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | merged (#125) |
+| S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | in-review |
 | S14 | Processing status via Realtime on `documents.status` | S13 | agent | todo |
 | S15 | Reminders: list, review/edit, approve/reject (409 `REMINDER_PAST` handled like web) | S12 | agent | todo |
 | S16 | Settings: profile, notification prefs, in-app account deletion, legal-information disclaimer | S09 | agent | todo |
@@ -86,3 +86,4 @@ Phase C — core journey. Phase A is merged. Phase B is merged except S10, which
 - 2026-12-24 — S08 merged (#121). S09 in review (branch `claude/s09-ios-email-signin`, Linear CLA-4): Supabase email/password sign-in, Keychain (SecureStore) session persistence, restore gate, foreground-only auto-refresh, sign-out. Live staging check still pending a disposable account.
 - 2026-12-24 — S09 merged (#122). S11 in review (branch `claude/s11-ios-documents-list`, Linear CLA-6): read-only Documents list via supabase-js under RLS (list columns only), loading/empty/error/stale states, pull-to-refresh, per-user offline cache cleared on sign-out. Staging session lifecycle from CLA-4 still to be confirmed.
 - 2026-12-24 — S06 (#117) and S11 (#123) merged. The S06 smoke passed end to end on staging at the merged commit (Linear CLA-3); its disposable account was deleted, so owner action 4 still stands for repeat runs and the live RLS check. Web gates green on `main` (764 + 26 tests), no production runtime errors in 48 h. Fixed a web crash on the Clauses tab of a contract with no clauses. S12 in review (#125, handoff on Linear CLA-2): read-only document detail with summary, dates, clauses with source quotes, and analyzing/failed/missing/error states.
+- 2026-12-24 — S13 in review (branch `claude/s13-ios-upload`, Linear CLA-8): Documents screen Upload button → system Files picker (PDF/DOCX/TXT/PNG/JPG) → multipart POST `/api/upload` via a scoped XHR transport (bearer token, X-Clausly-Client, upload progress, 4 MB pre-check, 400/401/402/413/network mapped to safe messages), list refetch on success. Needs `EXPO_PUBLIC_API_URL`; without it Upload says it is unavailable. Realtime status is S14.

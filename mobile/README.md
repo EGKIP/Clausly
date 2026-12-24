@@ -24,7 +24,7 @@ user's own session only.
   (colors as sRGB hex, radii, spacing, type). `__tests__/tokens.test.ts` re-derives every
   color from the CSS and fails if the web palette changes without this file following.
 - `src/theme/ThemeProvider.tsx` — light/dark follows the device appearance; use `useTheme()`.
-- `src/navigation/RootTabs.tsx` — Documents / Reminders / Settings tab shell (placeholders until S11/S15/S16).
+- `src/navigation/RootTabs.tsx` — Documents / Reminders / Settings tab shell (Reminders and Settings are placeholders until S15/S16). `DocumentsStack.tsx` holds the list and detail screens inside the Documents tab.
 - `src/auth/` — `AuthProvider` (restore, sign-in, sign-out, foreground-only refresh, `getAccessToken` for the shared API client's bearer auth), `secureStorage` (Keychain, chunked), `supabase` (anon key + user session only).
 - `src/config.ts` — reads `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`; copy `.env.example` to `.env.local` and point it at a **staging** project. Without them the app shows a "not configured" sign-in screen.
-- `src/documents/` — read-only documents list: `source` (supabase-js under RLS, list columns only), `cache` (per-user AsyncStorage copy, cleared on sign-out), `useDocuments` (react-query, stale-while-revalidate), `DocumentRow`.
+- `src/documents/` — read-only documents list: `source` (supabase-js under RLS, list columns only), `cache` (per-user AsyncStorage copy, cleared on sign-out), `useDocuments` (react-query, stale-while-revalidate), `DocumentRow`. Document detail: `detail` (columns and mapping), `useDocument` (memory only: contract text is never cached on disk), `ClauseCard`, `failure` (titles match the web, enforced by a test).

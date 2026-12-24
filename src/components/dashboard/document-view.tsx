@@ -285,7 +285,7 @@ function SummaryPanel({ doc, clauses }: { doc: ContractDoc; clauses: Clause[] })
 }
 
 /* ── Clauses ────────────────────────────────────────────────────────── */
-function ClausesPanel({
+export function ClausesPanel({
   docId,
   clauses,
   active,
@@ -297,6 +297,16 @@ function ClausesPanel({
   onSelect: (id: string) => void;
 }) {
   const current = clauses.find((c) => c.id === active) ?? clauses[0];
+  // A ready document can legitimately have no extracted clauses.
+  if (!current) {
+    return (
+      <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <p className="text-[14px] text-[var(--muted)]">
+          No clauses were extracted from this document. Read the original in full before relying on it.
+        </p>
+      </div>
+    );
+  }
   return (
     <div data-tour="clauses" className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
       <ul className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)] max-h-[560px] overflow-y-auto">

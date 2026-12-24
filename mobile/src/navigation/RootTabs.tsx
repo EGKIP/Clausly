@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
-import { DocumentsScreen } from "../screens/DocumentsScreen";
+import { DocumentsStack } from "./DocumentsStack";
 import { RemindersScreen } from "../screens/RemindersScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { useTheme } from "../theme/ThemeProvider";
@@ -47,7 +47,7 @@ export function RootTabs() {
           ),
         })}
       >
-        <Tab.Screen name="Documents" component={DocumentsScreen} />
+        <Tab.Screen name="Documents" component={DocumentsStack} />
         <Tab.Screen name="Reminders" component={RemindersScreen} />
         <Tab.Screen name="Settings" component={SettingsScreen} />
       </Tab.Navigator>

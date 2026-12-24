@@ -27,6 +27,9 @@ const TYPES: readonly string[] = ["lease", "auto", "employment", "service", "nda
 
 const str = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
+export const toRiskLevel = (value: unknown): RiskLevel | null =>
+  typeof value === "string" && RISKS.includes(value) ? (value as RiskLevel) : null;
+
 // Defensive: a malformed or unexpected row is skipped or normalised rather than
 // crashing the list.
 export function toListItem(row: unknown): DocumentListItem | null {
@@ -36,7 +39,6 @@ export function toListItem(row: unknown): DocumentListItem | null {
   const title = str(r.title);
   if (!id || title === null) return null;
   const status = str(r.status);
-  const risk = str(r.risk_level);
   const type = str(r.document_type);
   return {
     id,
@@ -44,7 +46,7 @@ export function toListItem(row: unknown): DocumentListItem | null {
     party: str(r.party),
     documentType: (type && TYPES.includes(type) ? type : "other") as DocumentType,
     status: (status && STATUSES.includes(status) ? status : "pending") as DocumentStatus,
-    riskLevel: risk && RISKS.includes(risk) ? (risk as RiskLevel) : null,
+    riskLevel: toRiskLevel(r.risk_level),
     endDate: str(r.end_date),
     createdAt: str(r.created_at) ?? "",
   };

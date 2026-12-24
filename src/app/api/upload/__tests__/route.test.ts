@@ -48,6 +48,16 @@ function pastedTextRequest(text: string, title = "Copied lease") {
   return { formData: async () => formData } as Request;
 }
 
+function nativeUploadRequest(file: File) {
+  const form = new FormData();
+  form.set("file", file);
+  return new Request("http://localhost/api/upload", {
+    method: "POST",
+    headers: { Authorization: "Bearer staging-test-token", "X-Clausly-Client": "ios/0.1.0" },
+    body: form,
+  });
+}
+
 describe("POST /api/upload", () => {
   beforeEach(() => resetSupabaseMock(userA));
 
@@ -86,6 +96,31 @@ describe("POST /api/upload", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({ error: "Invalid upload." });
+  });
+
+  it("parses the native multipart request and uses the filename as the title", async () => {
+    seedUser(userA, { subscription_tier: "free" });
+    const response = await POST(nativeUploadRequest(new File(["%PDF-1.7"], "Sample lease.pdf", {
+      type: "application/octet-stream",
+    })));
+
+    expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toMatchObject({ id: db().documents[0].id });
+    expect(db().documents[0]).toMatchObject({ user_id: userA.id, title: "Sample lease", mime_type: "application/pdf" });
+    expect(storageCalls().uploaded).toHaveLength(1);
+    await vi.waitFor(() => expect(db().documents[0].analysis_attempts).toBe(1));
+  });
+
+  it("returns a file validation issue for an oversized native multipart upload without writing storage", async () => {
+    const response = await POST(nativeUploadRequest(new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], "large.pdf", {
+      type: "application/pdf",
+    })));
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      issues: [{ path: "file", message: "Contract file must be 4 MB or smaller." }],
+    });
+    expect(storageCalls().uploaded).toHaveLength(0);
   });
 
   it("returns 400 when the file claims to be a PDF but isn't", async () => {

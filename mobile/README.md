@@ -17,3 +17,11 @@ npm start         # Expo dev server (needs a Mac + Simulator or Expo Go for iOS)
 Use `npx expo install <pkg>` to add dependencies so versions match the Expo SDK.
 No secrets belong in this folder: the app will use the Supabase anon key and the
 user's own session only.
+
+## Layout
+
+- `src/theme/tokens.ts` — native design tokens mapped from the web's `src/app/globals.css`
+  (colors as sRGB hex, radii, spacing, type). `__tests__/tokens.test.ts` re-derives every
+  color from the CSS and fails if the web palette changes without this file following.
+- `src/theme/ThemeProvider.tsx` — light/dark follows the device appearance; use `useTheme()`.
+- `src/navigation/RootTabs.tsx` — Documents / Reminders / Settings tab shell (placeholders until S11/S15/S16).

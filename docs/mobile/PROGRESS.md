@@ -27,7 +27,7 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 | ID | Step | Needs | Who | Status |
 |---|---|---|---|---|
 | S07 | Expo + TypeScript scaffold in `mobile/`; jest-expo; lint; separate CI job (web job untouched) | S05 | agent | merged (#119) |
-| S08 | Design tokens mapped from web + navigation shell (tabs: Documents, Reminders, Settings) | S07 | agent | todo |
+| S08 | Design tokens mapped from web + navigation shell (tabs: Documents, Reminders, Settings) | S07 | agent | in-review |
 | S09 | Email/password sign-in with Supabase; tokens in secure storage; session restore; sign-out | S08, S01 | agent | todo |
 | S10 | Sign in with Apple + Google (PKCE deep link) | S09 | agent + owner (Apple/Google config) | blocked-owner |
 
@@ -82,3 +82,4 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 - 2026-12-20 — #118 merged (S05). Web gates green on `main` (757 + 26 tests), no production runtime errors in 48 h. S07 in review (#119): Expo SDK 58 + TypeScript scaffold in `mobile/` with jest-expo, ESLint and a separate `Mobile lint, typecheck, and test` CI job.
 - 2026-12-21 — #119 merged (S07). P1 web fix first: `middleware.ts` was at the repo root, so Next.js never compiled it (no dashboard sign-in redirect, onboarding redirect, OAuth code forwarding or session refresh). Moved to `src/middleware.ts` with a regression test. S08 held to the next run.
 - 2026-12-22 — P1 middleware fix (#120) reviewed but not merged, so S08 stays held. Added the redirect tests the review asked for on #120. Web and mobile gates green, no production runtime errors in 48 h.
+- 2026-12-23 — S08 in review (branch `claude/s08-design-tokens-tabs`, coordinated on Linear CLA-2): native color/radius/spacing tokens mapped from `globals.css` with a drift test, light/dark `ThemeProvider`, Documents/Reminders/Settings tab shell. No auth or data.

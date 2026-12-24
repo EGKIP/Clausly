@@ -1692,7 +1692,7 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### Quality Gates
 - `main` (`d99e45f`, #123 merged): CI green. Lint pass · Typecheck pass · Unit tests pass (web 764/764, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (94/94). No Vercel runtime errors in the last 48 h.
-- This branch: Lint pass · Typecheck pass · Unit tests pass (web 766/766, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (114/114).
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 766/766, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (116/116).
 
 ### Issues Found
 - **P2:** on the web document page, opening the Clauses tab of a ready contract with no extracted clauses threw a `TypeError` (`ClausesPanel` read `clauses[0].category`). The analysis schema allows an empty clause list, so the state is reachable.

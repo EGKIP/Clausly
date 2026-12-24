@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CLAUSE_COLUMNS, daysBefore, DETAIL_COLUMNS, toClauseItem, toDocumentDetail } from "../src/documents/detail";
+import {
+  CLAUSE_CATEGORIES,
+  CLAUSE_COLUMNS,
+  daysBefore,
+  DETAIL_COLUMNS,
+  toClauseItem,
+  toDocumentDetail,
+} from "../src/documents/detail";
 import { failureCopy } from "../src/documents/failure";
 import { formatDayCount } from "../src/documents/format";
 import { createSupabaseDocumentsSource } from "../src/documents/source";
@@ -52,6 +59,20 @@ describe("toDocumentDetail", () => {
       page: null,
     });
     expect(toClauseItem({ title: "x" })).toBeNull();
+  });
+});
+
+describe("clause category", () => {
+  it("matches the web: known values in any case, anything else is Term", () => {
+    expect(toClauseItem({ id: "c", category: "privacy" })?.category).toBe("Privacy");
+    expect(toClauseItem({ id: "c", category: "Pets" })?.category).toBe("Term");
+    expect(toClauseItem({ id: "c", category: null })?.category).toBe("Term");
+  });
+
+  it("uses the web's category list", () => {
+    const web = readFileSync(join(__dirname, "../../src/lib/db/adapters.ts"), "utf8");
+    const list = /function normalizeClauseCategory[\s\S]*?= \[([\s\S]*?)\];/.exec(web)?.[1] ?? "";
+    expect([...list.matchAll(/"([^"]+)"/g)].map((match) => match[1])).toEqual([...CLAUSE_CATEGORIES]);
   });
 });
 

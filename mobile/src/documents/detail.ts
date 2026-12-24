@@ -47,6 +47,24 @@ export function daysBefore(date: string, days: number): string | null {
   return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
 }
 
+// Same list and fallback as the web's normalizeClauseCategory (src/lib/db/adapters.ts):
+// the stored value is free text from the analysis.
+export const CLAUSE_CATEGORIES = [
+  "Term",
+  "Renewal",
+  "Termination",
+  "Payment",
+  "Liability",
+  "IP",
+  "Dispute",
+  "Privacy",
+] as const;
+
+export function toClauseCategory(value: unknown): string {
+  const stored = typeof value === "string" ? value.toLowerCase() : "";
+  return CLAUSE_CATEGORIES.find((category) => category.toLowerCase() === stored) ?? "Term";
+}
+
 export function toClauseItem(row: unknown): ClauseItem | null {
   if (!row || typeof row !== "object") return null;
   const r = row as Record<string, unknown>;
@@ -55,7 +73,7 @@ export function toClauseItem(row: unknown): ClauseItem | null {
   return {
     id,
     title: text(r.title) ?? "Untitled clause",
-    category: text(r.category) ?? "Term",
+    category: toClauseCategory(r.category),
     riskLevel: toRiskLevel(r.risk_level) ?? "needs_review",
     page: positive(r.page_number),
     sourceQuote: text(r.source_quote) ?? "",

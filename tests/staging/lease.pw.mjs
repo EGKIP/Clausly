@@ -21,6 +21,20 @@ function stagingOrigin(name) {
   return url.origin;
 }
 
+function stagingShareUrl(app) {
+  const value = process.env.CLAUSLY_SMOKE_VERCEL_SHARE_URL;
+  if (!value) return;
+  try {
+    const url = new URL(value);
+    if (url.origin === app && url.pathname === "/" && !url.username &&
+        !url.password && !url.hash && [...url.searchParams.keys()].length === 1 &&
+        url.searchParams.get("_vercel_share")) return url.href;
+  } catch {
+    // Do not print the credential, even if URL parsing fails.
+  }
+  throw new Error("Expected a Vercel share link for the exact staging app origin.");
+}
+
 let staging;
 let documentId;
 
@@ -45,16 +59,18 @@ test.beforeAll(() => {
   if (required("CLAUSLY_SMOKE_CONFIRM") !== "staging-only") {
     throw new Error("Set CLAUSLY_SMOKE_CONFIRM=staging-only for a disposable staging account.");
   }
+  const app = stagingOrigin("CLAUSLY_SMOKE_APP_ORIGIN");
   staging = {
-    app: stagingOrigin("CLAUSLY_SMOKE_APP_ORIGIN"),
+    app,
     auth: stagingOrigin("CLAUSLY_SMOKE_SUPABASE_ORIGIN"),
+    shareUrl: stagingShareUrl(app),
     email: required("CLAUSLY_SMOKE_EMAIL"),
     password: required("CLAUSLY_SMOKE_PASSWORD"),
   };
 });
 
 test("a new lease can be analyzed and its reminder approved", async ({ page, context }) => {
-  const { app, auth, email, password } = staging;
+  const { app, auth, shareUrl, email, password } = staging;
   const pdf = syntheticLease();
 
   // Only the approved staging hosts may receive browser traffic.
@@ -65,6 +81,15 @@ test("a new lease can be analyzed and its reminder approved", async ({ page, con
 
   await test.step("run the authenticated lease flow", async () => {
     await test.step("sign in with the staging account", async () => {
+      if (shareUrl) {
+        try {
+          // Seed the Vercel access cookie without putting the link in page logs.
+          const response = await context.request.get(shareUrl, { maxRedirects: 0, timeout: 15_000 });
+          await response.dispose();
+        } catch {
+          throw new Error("Could not initialize temporary Vercel access for staging.");
+        }
+      }
       await page.goto(`${app}/login`);
       await page.locator('input[name="email"]').fill(email);
       await page.locator('input[name="password"]').fill(password);

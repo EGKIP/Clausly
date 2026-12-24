@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
-import { readDocumentsCache, writeDocumentsCache } from "./cache";
+import { currentCacheEpoch, readDocumentsCache, writeDocumentsCache } from "./cache";
 import { useDocumentsSource } from "./DocumentsProvider";
 import type { DocumentListItem } from "./types";
 
@@ -34,8 +34,11 @@ export function useDocuments(): DocumentsView {
   const live = useQuery({
     queryKey: ["documents", userId],
     queryFn: async () => {
+      const epoch = currentCacheEpoch(); // a sign-out during the request voids this write
       const items = await source.list();
-      await writeDocumentsCache(userId, items);
+      // Saved in the background: the list never waits on disk (e.g. a slow erase of the
+      // previous account). Dropped if a sign-out happened since this request began.
+      void writeDocumentsCache(userId, items, epoch);
       return items;
     },
     enabled: Boolean(userId),

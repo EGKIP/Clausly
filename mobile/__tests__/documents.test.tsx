@@ -119,4 +119,66 @@ describe("documents list", () => {
     expect(await screen.findByRole("header", { name: "Sign in" })).toBeTruthy();
     await waitFor(async () => expect(await readDocumentsCache(USER)).toBeNull());
   });
+
+  it("does not recreate the saved list when a response lands after sign-out", async () => {
+    let release!: (items: ReturnType<typeof makeDoc>[]) => void;
+    const source = {
+      list: jest.fn(() => new Promise<ReturnType<typeof makeDoc>[]>((resolve) => (release = resolve))),
+    };
+    const { fake } = await renderApp(source as never);
+    await screen.findByLabelText("Loading documents"); // request is now in flight
+
+    await act(async () => fake.emit("SIGNED_OUT", null));
+    await screen.findByRole("header", { name: "Sign in" });
+    await waitFor(async () => expect(await AsyncStorage.getAllKeys()).toEqual([]));
+
+    // The slow response arrives after the erase.
+    await act(async () => release([makeDoc({ title: "Late lease" })]));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(await AsyncStorage.getAllKeys()).toEqual([]); // still gone on disk
+    expect(await readDocumentsCache(USER)).toBeNull();
+    expect(screen.queryByText("Late lease")).toBeNull();
+  });
+
+  it("keeps the next account's saved list when it signs in while the previous cleanup is still running", async () => {
+    // Hold the old account's erase open until released, to force the overlap.
+    let releaseErase!: () => void;
+    const eraseHeld = new Promise<void>((resolve) => (releaseErase = resolve));
+    (AsyncStorage.multiRemove as jest.Mock).mockImplementationOnce(async (keys: string[]) => {
+      await eraseHeld;
+      for (const key of keys) await AsyncStorage.removeItem(key);
+    });
+    const fake = createFakeAuth(makeSession());
+    fake.auth.signInWithPassword.mockResolvedValueOnce({
+      data: {
+        session: makeSession({ user: { id: "user-2", email: "second@example.test" } as never }),
+        user: null,
+      },
+      error: null,
+    });
+    const source = {
+      list: jest.fn(async () => [makeDoc({ id: "x", title: "Shared source lease" })]),
+    };
+    await renderApp(source as never, fake);
+    await screen.findByText("Shared source lease");
+    await waitFor(async () => expect(await AsyncStorage.getItem("clausly.documents.v1.user-1")).not.toBeNull());
+
+    // Sign out, then immediately sign in as someone else.
+    await act(async () => fake.emit("SIGNED_OUT", null));
+    await screen.findByRole("header", { name: "Sign in" });
+    await fireEvent.changeText(screen.getByLabelText("Email"), "second@example.test");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "pw-for-second");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByText("Shared source lease"); // the new session's list is not blocked by the erase
+    await act(async () => releaseErase());
+
+    await waitFor(async () => {
+      const keys = await AsyncStorage.getAllKeys();
+      expect(keys).toContain("clausly.documents.v1.user-2"); // the new session's cache survives
+      expect(keys).not.toContain("clausly.documents.v1.user-1"); // the old one is gone
+    });
+  });
 });

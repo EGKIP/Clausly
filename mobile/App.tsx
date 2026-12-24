@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from "react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth, type AuthClient } from "./src/auth/AuthProvider";
 import { createSupabaseClient } from "./src/auth/supabase";
@@ -81,7 +80,6 @@ export default function App({
             </DocumentsProvider>
           </AuthProvider>
         </QueryClientProvider>
-        <StatusBar style="auto" />
       </ThemeProvider>
     </SafeAreaProvider>
   );

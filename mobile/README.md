@@ -25,3 +25,5 @@ user's own session only.
   color from the CSS and fails if the web palette changes without this file following.
 - `src/theme/ThemeProvider.tsx` — light/dark follows the device appearance; use `useTheme()`.
 - `src/navigation/RootTabs.tsx` — Documents / Reminders / Settings tab shell (placeholders until S11/S15/S16).
+- `src/auth/` — `AuthProvider` (restore, sign-in, sign-out, foreground-only refresh, `getAccessToken` for the shared API client's bearer auth), `secureStorage` (Keychain, chunked), `supabase` (anon key + user session only).
+- `src/config.ts` — reads `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`; copy `.env.example` to `.env.local` and point it at a **staging** project. Without them the app shows a "not configured" sign-in screen.

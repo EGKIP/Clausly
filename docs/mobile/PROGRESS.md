@@ -8,7 +8,7 @@ step per run, and updates it. Humans may edit it too (reorder, add, mark owner s
 **Limit:** at most 2 mobile PRs open at once.
 
 ## Current focus
-Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #117). S07 and S08 merged. S09 (email sign-in) in review.
+Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #117). S07, S08 and S09 merged. S11 (documents list) in review; S10 is blocked on owner Apple/Google config.
 
 ## Steps
 
@@ -28,13 +28,13 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 |---|---|---|---|---|
 | S07 | Expo + TypeScript scaffold in `mobile/`; jest-expo; lint; separate CI job (web job untouched) | S05 | agent | merged (#119) |
 | S08 | Design tokens mapped from web + navigation shell (tabs: Documents, Reminders, Settings) | S07 | agent | merged (#121) |
-| S09 | Email/password sign-in with Supabase; tokens in secure storage; session restore; sign-out | S08, S01 | agent | in-review |
+| S09 | Email/password sign-in with Supabase; tokens in secure storage; session restore; sign-out | S08, S01 | agent | merged (#122) |
 | S10 | Sign in with Apple + Google (PKCE deep link) | S09 | agent + owner (Apple/Google config) | blocked-owner |
 
 ### Phase C — Core journey
 | ID | Step | Needs | Who | Status |
 |---|---|---|---|---|
-| S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | todo |
+| S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | in-review |
 | S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | todo |
 | S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | todo |
 | S14 | Processing status via Realtime on `documents.status` | S13 | agent | todo |
@@ -84,3 +84,4 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 - 2026-12-22 — P1 middleware fix (#120) reviewed but not merged, so S08 stays held. Added the redirect tests the review asked for on #120. Web and mobile gates green, no production runtime errors in 48 h.
 - 2026-12-23 — S08 in review (branch `claude/s08-design-tokens-tabs`, coordinated on Linear CLA-2): native color/radius/spacing tokens mapped from `globals.css` with a drift test, light/dark `ThemeProvider`, Documents/Reminders/Settings tab shell. No auth or data.
 - 2026-12-24 — S08 merged (#121). S09 in review (branch `claude/s09-ios-email-signin`, Linear CLA-4): Supabase email/password sign-in, Keychain (SecureStore) session persistence, restore gate, foreground-only auto-refresh, sign-out. Live staging check still pending a disposable account.
+- 2026-12-24 — S09 merged (#122). S11 in review (branch `claude/s11-ios-documents-list`, Linear CLA-6): read-only Documents list via supabase-js under RLS (list columns only), loading/empty/error/stale states, pull-to-refresh, per-user offline cache cleared on sign-out. Staging session lifecycle from CLA-4 still to be confirmed.

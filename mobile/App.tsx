@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth, type AuthClient } from "./src/auth/AuthProvider";
 import { createSupabaseClient } from "./src/auth/supabase";
 import { readConfig } from "./src/config";
+import { clearDocumentsCache } from "./src/documents/cache";
+import { DocumentsProvider } from "./src/documents/DocumentsProvider";
+import { createSupabaseDocumentsSource, emptyDocumentsSource, type DocumentsSource } from "./src/documents/source";
 import { RootTabs } from "./src/navigation/RootTabs";
 import { RestoringScreen } from "./src/screens/RestoringScreen";
 import { SignInScreen } from "./src/screens/SignInScreen";
@@ -14,6 +18,14 @@ export { LEGAL_NOTICE } from "./src/components/LegalNotice";
 // Signed-in tabs stay unmounted until session restoration finishes (S09).
 function Gate({ configured }: { configured: boolean }) {
   const { status } = useAuth();
+  const queryClient = useQueryClient();
+  // Signing out (or losing the session) drops every cached document: in memory
+  // and on disk, so nothing from one account is visible to the next.
+  useEffect(() => {
+    if (status !== "signedOut") return;
+    queryClient.clear();
+    void clearDocumentsCache();
+  }, [status, queryClient]);
   if (status === "loading") return <RestoringScreen />;
   if (status === "signedOut") return <SignInScreen configured={configured} />;
   return <RootTabs />;
@@ -32,19 +44,43 @@ const unconfiguredClient: AuthClient = {
   stopAutoRefresh: async () => {},
 } as unknown as AuthClient;
 
-// `client` is injectable for tests; production builds create it from config.
-export default function App({ client }: { client?: AuthClient }) {
+// `client`, `documentsSource` and `queryClient` are injectable for tests; production builds
+// create both from config.
+export default function App({
+  client,
+  documentsSource,
+  queryClient: injectedQueryClient,
+}: {
+  client?: AuthClient;
+  documentsSource?: DocumentsSource;
+  queryClient?: QueryClient;
+}) {
   const config = useMemo(() => readConfig(), []);
+  const supabase = useMemo(() => (config ? createSupabaseClient(config) : null), [config]);
   const authClient = useMemo<AuthClient>(
-    () => client ?? (config ? createSupabaseClient(config).auth : unconfiguredClient),
-    [client, config],
+    () => client ?? supabase?.auth ?? unconfiguredClient,
+    [client, supabase],
+  );
+  const source = useMemo<DocumentsSource>(
+    () => documentsSource ?? (supabase ? createSupabaseDocumentsSource(supabase) : emptyDocumentsSource),
+    [documentsSource, supabase],
+  );
+  const queryClient = useMemo(
+    () =>
+      injectedQueryClient ??
+      new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }),
+    [injectedQueryClient],
   );
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AuthProvider client={authClient}>
-          <Gate configured={Boolean(client ?? config)} />
-        </AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider client={authClient}>
+            <DocumentsProvider source={source}>
+              <Gate configured={Boolean(client ?? config)} />
+            </DocumentsProvider>
+          </AuthProvider>
+        </QueryClientProvider>
         <StatusBar style="auto" />
       </ThemeProvider>
     </SafeAreaProvider>

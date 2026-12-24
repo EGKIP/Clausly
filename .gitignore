@@ -18,6 +18,11 @@ node_modules/
 # production
 /build
 
+# Playwright
+/playwright-report/
+/playwright/.cache/
+/test-results/
+
 # misc
 .DS_Store
 *.pem

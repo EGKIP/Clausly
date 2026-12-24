@@ -11,14 +11,23 @@ function Probe() {
 describe("ThemeProvider", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("uses light tokens by default", async () => {
+  it("uses dark tokens by default, even on a light device", async () => {
+    jest.spyOn(RN, "useColorScheme").mockReturnValue("light");
     await render(<ThemeProvider><Probe /></ThemeProvider>);
+    expect(screen.getByText(`dark:${darkColors.background}`)).toBeTruthy();
+  });
+
+  it("can still force light", async () => {
+    await render(<ThemeProvider scheme="light"><Probe /></ThemeProvider>);
     expect(screen.getByText(`light:${lightColors.background}`)).toBeTruthy();
   });
 
-  it("follows a dark device appearance", async () => {
+  it("follows the device appearance when asked to", async () => {
+    jest.spyOn(RN, "useColorScheme").mockReturnValue("light");
+    await render(<ThemeProvider scheme="system"><Probe /></ThemeProvider>);
+    expect(screen.getByText(`light:${lightColors.background}`)).toBeTruthy();
     jest.spyOn(RN, "useColorScheme").mockReturnValue("dark");
-    await render(<ThemeProvider><Probe /></ThemeProvider>);
-    expect(screen.getByText(`dark:${darkColors.background}`)).toBeTruthy();
+    await render(<ThemeProvider scheme="system"><Probe /></ThemeProvider>);
+    expect(screen.getAllByText(`dark:${darkColors.background}`).length).toBeGreaterThan(0);
   });
 });

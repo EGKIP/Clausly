@@ -36,22 +36,39 @@ export function TrustQuotes({ serif }: { serif: string }) {
   }, []);
 
   useEffect(() => {
-    if (reduced || typing) return undefined;
+    // Paused (Reduce Motion, or typing): show the current quote at rest.
+    if (reduced || typing) {
+      opacity.setValue(1);
+      lift.setValue(0);
+      return undefined;
+    }
+    let cancelled = false;
+    let running: Animated.CompositeAnimation | null = null;
     const timer = setInterval(() => {
       // Roll upward: the current quote floats up and fades, the next rises into place.
-      Animated.parallel([
+      running = Animated.parallel([
         Animated.timing(opacity, { toValue: 0, duration: 380, easing: Easing.in(Easing.quad), useNativeDriver: true }),
         Animated.timing(lift, { toValue: -1, duration: 380, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-      ]).start(() => {
+      ]);
+      running.start(({ finished }) => {
+        // A stopped exit (paused mid-roll) must not swap the quote or start the enter.
+        if (cancelled || !finished) return;
         setIndex((value) => (value + 1) % TRUST_QUOTES.length);
         lift.setValue(1);
-        Animated.parallel([
+        running = Animated.parallel([
           Animated.timing(opacity, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
           Animated.timing(lift, { toValue: 0, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        ]).start();
+        ]);
+        running.start();
       });
     }, ROTATE_MS);
-    return () => clearInterval(timer);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      running?.stop();
+      opacity.setValue(1);
+      lift.setValue(0);
+    };
   }, [reduced, typing, opacity, lift]);
 
   const item = TRUST_QUOTES[index];

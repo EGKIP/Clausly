@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth, type AuthClient } from "./src/auth/AuthProvider";
 import { createSupabaseClient } from "./src/auth/supabase";
@@ -45,7 +44,6 @@ export default function App({ client }: { client?: AuthClient }) {
         <AuthProvider client={authClient}>
           <Gate configured={Boolean(client ?? config)} />
         </AuthProvider>
-        <StatusBar style="auto" />
       </ThemeProvider>
     </SafeAreaProvider>
   );

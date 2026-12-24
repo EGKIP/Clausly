@@ -11,6 +11,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/AuthProvider";
+import { useSerifFont } from "../brand/fonts";
+import { FloatingChips } from "../brand/FloatingChips";
+import { Logomark } from "../brand/Logomark";
+import { TrustQuotes } from "../brand/TrustQuotes";
 import { LegalNotice } from "../components/LegalNotice";
 import { radii, spacing, typography } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
@@ -27,6 +31,7 @@ export function SignInScreen({ configured = true }: { configured?: boolean }) {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const serif = useSerifFont();
 
   const canSubmit = configured && !submitting && email.trim().length > 0 && password.length > 0;
 
@@ -64,11 +69,18 @@ export function SignInScreen({ configured = true }: { configured?: boolean }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           flexGrow: 1,
-          justifyContent: "center",
           padding: spacing.lg,
-          paddingTop: insets.top + spacing.lg,
+          paddingTop: insets.top + spacing.xl,
         }}
       >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xl }}>
+          <Logomark size={36} />
+          <Text style={{ fontFamily: serif, fontSize: 24, color: colors.foreground }}>Clausly</Text>
+        </View>
+        <View style={{ gap: spacing.xl, marginBottom: spacing.xxl }}>
+          <TrustQuotes serif={serif} />
+          <FloatingChips />
+        </View>
         <Text accessibilityRole="header" style={{ ...typography.title, color: colors.foreground }}>
           Sign in
         </Text>

@@ -1,0 +1,64 @@
+import { useEffect, useState } from "react";
+import { Animated, Keyboard, Text, View } from "react-native";
+import { spacing, typography } from "../theme/tokens";
+import { useTheme } from "../theme/ThemeProvider";
+import { useReducedMotion } from "./useReducedMotion";
+
+// Same copy as the web's auth panel (src/components/auth/auth-trust-panel.tsx).
+export const TRUST_QUOTES = [
+  { quote: "The calm way to keep contracts, clauses, and reminders in one place.", label: "Organized workspace" },
+  { quote: "Important dates stay visible before they become expensive surprises.", label: "Deadline clarity" },
+  { quote: "Ask questions against the document itself, with citations you can inspect.", label: "Grounded answers" },
+  { quote: "Nothing becomes a reminder until you approve it.", label: "User control" },
+  { quote: "Auto-renewal clauses love hiding on page 37. We read page 37.", label: "Fine print, found" },
+] as const;
+
+export const ROTATE_MS = 6000;
+
+// Rotates one quote at a time with a cross-fade. Still when Reduce Motion is on
+// and while the keyboard is up (nothing moves while someone is typing).
+export function TrustQuotes({ serif }: { serif: string }) {
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const [typing, setTyping] = useState(false);
+  const [opacity] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardWillShow", () => setTyping(true));
+    const hide = Keyboard.addListener("keyboardWillHide", () => setTyping(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (reduced || typing) return undefined;
+    const timer = setInterval(() => {
+      Animated.timing(opacity, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => {
+        setIndex((value) => (value + 1) % TRUST_QUOTES.length);
+        Animated.timing(opacity, { toValue: 1, duration: 450, useNativeDriver: true }).start();
+      });
+    }, ROTATE_MS);
+    return () => clearInterval(timer);
+  }, [reduced, typing, opacity]);
+
+  const item = TRUST_QUOTES[index];
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${item.label}. ${item.quote}`}
+      style={{ borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: spacing.lg, minHeight: 112 }}
+    >
+      <Animated.View style={{ opacity }}>
+        <Text style={{ ...typography.caption, letterSpacing: 1.6, textTransform: "uppercase", color: colors.faint }}>
+          {item.label}
+        </Text>
+        <Text style={{ fontFamily: serif, fontSize: 22, lineHeight: 28, color: colors.foreground, marginTop: spacing.sm }}>
+          {item.quote}
+        </Text>
+      </Animated.View>
+    </View>
+  );
+}

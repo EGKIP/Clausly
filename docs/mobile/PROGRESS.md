@@ -8,7 +8,7 @@ step per run, and updates it. Humans may edit it too (reorder, add, mark owner s
 **Limit:** at most 2 mobile PRs open at once.
 
 ## Current focus
-Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #117). S07, S08 and S09 merged. S11 (documents list) in review; S10 is blocked on owner Apple/Google config.
+Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #117). S07, S08 and S09 merged. S11 merged; S12 (document detail) in review; S10 is blocked on owner Apple/Google config.
 
 ## Steps
 
@@ -34,8 +34,8 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 ### Phase C — Core journey
 | ID | Step | Needs | Who | Status |
 |---|---|---|---|---|
-| S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | in-review |
-| S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | todo |
+| S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | merged (#123) |
+| S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | in-review |
 | S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | todo |
 | S14 | Processing status via Realtime on `documents.status` | S13 | agent | todo |
 | S15 | Reminders: list, review/edit, approve/reject (409 `REMINDER_PAST` handled like web) | S12 | agent | todo |
@@ -85,3 +85,4 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 - 2026-12-23 — S08 in review (branch `claude/s08-design-tokens-tabs`, coordinated on Linear CLA-2): native color/radius/spacing tokens mapped from `globals.css` with a drift test, light/dark `ThemeProvider`, Documents/Reminders/Settings tab shell. No auth or data.
 - 2026-12-24 — S08 merged (#121). S09 in review (branch `claude/s09-ios-email-signin`, Linear CLA-4): Supabase email/password sign-in, Keychain (SecureStore) session persistence, restore gate, foreground-only auto-refresh, sign-out. Live staging check still pending a disposable account.
 - 2026-12-24 — S09 merged (#122). S11 in review (branch `claude/s11-ios-documents-list`, Linear CLA-6): read-only Documents list via supabase-js under RLS (list columns only), loading/empty/error/stale states, pull-to-refresh, per-user offline cache cleared on sign-out. Staging session lifecycle from CLA-4 still to be confirmed.
+- 2026-12-24 — S11 merged (#123) after the sign-out cache race fix. S12 in review (branch `claude/s12-ios-document-detail`, Linear CLA-7): read-only document detail via supabase-js under RLS (document, clauses, dates), summary/risk/key dates/clauses with source quote and page, analyzing and failed states with the web's failure copy. Detail is in-memory only (not persisted offline); re-analyze is a mutation and waits for a later step.

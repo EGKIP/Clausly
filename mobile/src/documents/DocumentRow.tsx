@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { radii, spacing, typography } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
 import { formatEndDate, RISK_LABELS, STATUS_LABELS, TYPE_LABELS } from "./format";
@@ -6,7 +6,7 @@ import type { DocumentListItem } from "./types";
 
 // Mirrors the web card: a ready document shows its risk; one that is not ready
 // shows its real state rather than a misleading risk verdict.
-function useBadge(item: DocumentListItem) {
+export function useBadge(item: Pick<DocumentListItem, "status" | "riskLevel">) {
   const { colors } = useTheme();
   if (item.status !== "ready") {
     const failed = item.status === "failed";
@@ -28,15 +28,16 @@ function useBadge(item: DocumentListItem) {
   }
 }
 
-export function DocumentRow({ item }: { item: DocumentListItem }) {
+export function DocumentRow({ item, onPress }: { item: DocumentListItem; onPress?: () => void }) {
   const { colors } = useTheme();
   const badge = useBadge(item);
   const end = formatEndDate(item.endDate);
   const meta = [item.party, TYPE_LABELS[item.documentType]].filter(Boolean).join(" · ");
 
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
       accessibilityLabel={[item.title, meta, badge.label, end ? `Ends ${end}` : null]
         .filter(Boolean)
         .join(", ")}
@@ -80,6 +81,6 @@ export function DocumentRow({ item }: { item: DocumentListItem }) {
           <Text style={{ ...typography.caption, color: colors.muted }}>Ends {end}</Text>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 }

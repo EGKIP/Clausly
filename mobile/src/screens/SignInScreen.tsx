@@ -74,7 +74,7 @@ export function SignInScreen({ configured = true }: { configured?: boolean }) {
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <Logomark size={32} />
-          <Text style={{ fontFamily: serif, fontSize: 22, color: colors.foreground }}>Clausly</Text>
+          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: serif, fontSize: 22, color: colors.foreground }}>Clausly</Text>
         </View>
         {/* The one moving thing on the screen: a quote that rolls up, kept close to the form. */}
         <View style={{ marginTop: spacing.xxl, marginBottom: spacing.xl }}>

@@ -79,10 +79,10 @@ export function TrustQuotes({ serif }: { serif: string }) {
       style={{ borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: spacing.lg, minHeight: 136 }}
     >
       <Animated.View style={{ opacity, transform: [{ translateY: lift.interpolate({ inputRange: [-1, 1], outputRange: [-22, 22] }) }] }}>
-        <Text style={{ ...typography.caption, letterSpacing: 1.6, textTransform: "uppercase", color: colors.faint }}>
+        <Text maxFontSizeMultiplier={1.2} style={{ ...typography.caption, letterSpacing: 1.6, textTransform: "uppercase", color: colors.faint }}>
           {item.label}
         </Text>
-        <Text style={{ fontFamily: serif, fontSize: 30, lineHeight: 36, color: colors.foreground, marginTop: spacing.sm }}>
+        <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: serif, fontSize: 30, lineHeight: 36, color: colors.foreground, marginTop: spacing.sm }}>
           {item.quote}
         </Text>
       </Animated.View>

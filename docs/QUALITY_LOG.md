@@ -1687,3 +1687,29 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-mw500q` (PR #120, review follow-up)
+
+## 2026-12-24 (S12, empty Clauses tab)
+
+### Quality Gates
+- `main` (`d99e45f`, #123 merged): CI green. Lint pass · Typecheck pass · Unit tests pass (web 764/764, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (94/94). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 766/766, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (114/114).
+
+### Issues Found
+- **P2:** on the web document page, opening the Clauses tab of a ready contract with no extracted clauses threw a `TypeError` (`ClausesPanel` read `clauses[0].category`). The analysis schema allows an empty clause list, so the state is reachable.
+- Supabase security advisors unchanged (leaked-password protection off, `vector` in `public`, `delete_account` callable by `authenticated`, guarded by `auth.uid()`).
+
+### Fixes Completed
+- `ClausesPanel` shows an empty state when there are no clauses.
+- iOS S12: read-only document detail, opened from the Documents list. Reads `documents` and `clauses` under RLS with the user's session. The detail is kept in memory only, never in the offline cache.
+
+### Tests Added/Changed
+- `src/components/dashboard/__tests__/document-view-clauses.test.tsx`: the empty state (fails without the fix) and the fallback to the first clause.
+- Mobile: `documentDetail.test.tsx` (screen states, clause expansion, no contract text on disk, cleared on sign-out) and `documentDetailData.test.ts` (mapping, dates, failure titles matching the web, queries).
+
+### Remaining Concerns
+- S12 is checked with unit tests and a web export against stubbed data; the simulator and real staging data are still to be checked.
+- Re-analyze is not in the app yet; a failed contract points to the web.
+- The P3 middleware items from 2026-12-22 are still open.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-nmm6t8`

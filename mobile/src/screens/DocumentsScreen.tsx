@@ -1,8 +1,10 @@
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LegalNotice } from "../components/LegalNotice";
 import { DocumentRow } from "../documents/DocumentRow";
 import { useDocuments } from "../documents/useDocuments";
+import type { DocumentsStackParams } from "../navigation/DocumentsStack";
 import { radii, spacing, typography } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -10,7 +12,7 @@ export const EMPTY_MESSAGE = "No contracts yet. Contracts you upload will appear
 export const ERROR_MESSAGE = "Couldn't load your contracts. Check your connection and try again.";
 export const STALE_MESSAGE = "Showing your saved list. Couldn't refresh just now.";
 
-export function DocumentsScreen() {
+export function DocumentsScreen({ navigation }: NativeStackScreenProps<DocumentsStackParams, "DocumentsList">) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const view = useDocuments();
@@ -96,7 +98,9 @@ export function DocumentsScreen() {
       refreshControl={refreshControl}
       data={view.kind === "list" ? view.items : []}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <DocumentRow item={item} />}
+      renderItem={({ item }) => (
+        <DocumentRow item={item} onPress={() => navigation.navigate("DocumentDetail", { id: item.id })} />
+      )}
       ListHeaderComponent={
         <View style={{ gap: spacing.md }}>
           {header}

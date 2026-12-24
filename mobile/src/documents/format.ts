@@ -29,3 +29,16 @@ export function formatEndDate(value: string | null): string | null {
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
+
+// Whole calendar days from today, worded for display. Rounded because a DST change
+// makes a day 23 or 25 hours long.
+export function formatDayCount(value: string, now: Date = new Date()): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((date.getTime() - today.getTime()) / 86_400_000);
+  if (days === 0) return "Today";
+  const unit = Math.abs(days) === 1 ? "day" : "days";
+  return days < 0 ? `${-days} ${unit} ago` : `In ${days} ${unit}`;
+}

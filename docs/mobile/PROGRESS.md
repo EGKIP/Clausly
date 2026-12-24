@@ -8,7 +8,7 @@ step per run, and updates it. Humans may edit it too (reorder, add, mark owner s
 **Limit:** at most 2 mobile PRs open at once.
 
 ## Current focus
-Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #117). S07, S08 and S09 merged. S11 (documents list) in review; S10 is blocked on owner Apple/Google config.
+Phase C — core journey. Phase A is merged. Phase B is merged except S10, which is blocked on owner Apple/Google config. S11 (documents list) merged; S12 (document detail) in review.
 
 ## Steps
 
@@ -21,7 +21,7 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 | S03 | `packages/shared` scaffold + npm workspaces (web stays at repo root); CI builds/tests it; web output unchanged | S02 | agent | merged (#115) |
 | S04 | Move zod schemas + DB types into `packages/shared`; web imports them | S03 | agent | merged (#116) |
 | S05 | Typed API client in shared (auth injection, error shape); `X-Clausly-Client` header; `GET /api/client-config` (`minSupportedVersion`) with tests | S04, S01 | agent | merged (#118) |
-| S06 | Web Playwright smoke for the core journey (sign in → upload → analysis → approve reminder → sign out) as the parity oracle | S02 | agent + owner (test account/env) | blocked-owner |
+| S06 | Web Playwright smoke for the core journey (sign in → upload → analysis → approve reminder → sign out) as the parity oracle | S02 | agent + owner (test account/env) | merged (#117) |
 
 ### Phase B — App skeleton
 | ID | Step | Needs | Who | Status |
@@ -34,8 +34,8 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 ### Phase C — Core journey
 | ID | Step | Needs | Who | Status |
 |---|---|---|---|---|
-| S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | in-review |
-| S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | todo |
+| S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | merged (#123) |
+| S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | in-review |
 | S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | todo |
 | S14 | Processing status via Realtime on `documents.status` | S13 | agent | todo |
 | S15 | Reminders: list, review/edit, approve/reject (409 `REMINDER_PAST` handled like web) | S12 | agent | todo |
@@ -85,3 +85,4 @@ Phase B — app skeleton. Phase A is merged except S06 (staging smoke, draft #11
 - 2026-12-23 — S08 in review (branch `claude/s08-design-tokens-tabs`, coordinated on Linear CLA-2): native color/radius/spacing tokens mapped from `globals.css` with a drift test, light/dark `ThemeProvider`, Documents/Reminders/Settings tab shell. No auth or data.
 - 2026-12-24 — S08 merged (#121). S09 in review (branch `claude/s09-ios-email-signin`, Linear CLA-4): Supabase email/password sign-in, Keychain (SecureStore) session persistence, restore gate, foreground-only auto-refresh, sign-out. Live staging check still pending a disposable account.
 - 2026-12-24 — S09 merged (#122). S11 in review (branch `claude/s11-ios-documents-list`, Linear CLA-6): read-only Documents list via supabase-js under RLS (list columns only), loading/empty/error/stale states, pull-to-refresh, per-user offline cache cleared on sign-out. Staging session lifecycle from CLA-4 still to be confirmed.
+- 2026-12-24 — S06 (#117) and S11 (#123) merged. Web gates green on `main` (764 + 26 tests), no production runtime errors in 48 h. Fixed a web crash on the Clauses tab of a contract with no clauses. S12 in review (branch `claude/upbeat-newton-nmm6t8`, handoff on Linear CLA-2): read-only document detail with summary, dates, clauses with source quotes, and analyzing/failed/missing/error states.

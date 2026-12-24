@@ -12,7 +12,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/AuthProvider";
 import { useSerifFont } from "../brand/fonts";
-import { FloatingChips } from "../brand/FloatingChips";
 import { Logomark } from "../brand/Logomark";
 import { TrustQuotes } from "../brand/TrustQuotes";
 import { LegalNotice } from "../components/LegalNotice";
@@ -73,22 +72,20 @@ export function SignInScreen({ configured = true }: { configured?: boolean }) {
           paddingTop: insets.top + spacing.xl,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.xl }}>
-          <Logomark size={36} />
-          <Text style={{ fontFamily: serif, fontSize: 24, color: colors.foreground }}>Clausly</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <Logomark size={32} />
+          <Text style={{ fontFamily: serif, fontSize: 22, color: colors.foreground }}>Clausly</Text>
         </View>
-        <View style={{ gap: spacing.xl, marginBottom: spacing.xxl }}>
+        {/* The one moving thing on the screen: a quote that rolls up. It takes the
+            free space so the form stays anchored at the bottom. */}
+        <View style={{ flexGrow: 1, justifyContent: "center", paddingVertical: spacing.xxl }}>
           <TrustQuotes serif={serif} />
-          <FloatingChips />
         </View>
         <Text accessibilityRole="header" style={{ ...typography.title, color: colors.foreground }}>
           Sign in
         </Text>
-        <Text style={{ ...typography.body, color: colors.muted, marginTop: spacing.sm }}>
-          Sign in to Clausly with your email and password.
-        </Text>
 
-        <View style={{ marginTop: spacing.xl, gap: spacing.md }}>
+        <View style={{ marginTop: spacing.lg, gap: spacing.md }}>
           <TextInput
             accessibilityLabel="Email"
             placeholder="Email"

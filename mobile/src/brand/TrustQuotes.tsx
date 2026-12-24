@@ -59,13 +59,13 @@ export function TrustQuotes({ serif }: { serif: string }) {
     <View
       accessible
       accessibilityLabel={`${item.label}. ${item.quote}`}
-      style={{ borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: spacing.lg, minHeight: 112 }}
+      style={{ borderLeftWidth: 2, borderLeftColor: colors.accent, paddingLeft: spacing.lg, minHeight: 150 }}
     >
-      <Animated.View style={{ opacity, transform: [{ translateY: lift.interpolate({ inputRange: [-1, 1], outputRange: [-14, 14] }) }] }}>
+      <Animated.View style={{ opacity, transform: [{ translateY: lift.interpolate({ inputRange: [-1, 1], outputRange: [-22, 22] }) }] }}>
         <Text style={{ ...typography.caption, letterSpacing: 1.6, textTransform: "uppercase", color: colors.faint }}>
           {item.label}
         </Text>
-        <Text style={{ fontFamily: serif, fontSize: 22, lineHeight: 28, color: colors.foreground, marginTop: spacing.sm }}>
+        <Text style={{ fontFamily: serif, fontSize: 30, lineHeight: 36, color: colors.foreground, marginTop: spacing.sm }}>
           {item.quote}
         </Text>
       </Animated.View>

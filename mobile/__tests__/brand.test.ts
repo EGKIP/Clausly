@@ -1,6 +1,5 @@
 import { readFileSync } from "fs";
 import { join } from "path";
-import { CHIP_COLUMNS } from "../src/brand/FloatingChips";
 import { MARK, MARK_COLORS } from "../src/brand/markGeometry";
 import { TRUST_QUOTES } from "../src/brand/TrustQuotes";
 
@@ -21,14 +20,5 @@ describe("brand parity with the web", () => {
       expect(panel).toContain(quote);
       expect(panel).toContain(label);
     }
-  });
-});
-
-describe("floating chips", () => {
-  it("has four chips in two columns covering four distinct colors", () => {
-    expect(CHIP_COLUMNS).toHaveLength(2);
-    const chips = CHIP_COLUMNS.flat();
-    expect(chips).toHaveLength(4);
-    expect(new Set(chips.map((c) => c.tone)).size).toBe(4);
   });
 });

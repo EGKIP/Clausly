@@ -1712,4 +1712,4 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 - The P3 middleware items from 2026-12-22 are still open.
 
 ### PR/Branch
-- Branch: `claude/upbeat-newton-nmm6t8`
+- Branch: `claude/upbeat-newton-nmm6t8` (iOS step S12, PR #125)

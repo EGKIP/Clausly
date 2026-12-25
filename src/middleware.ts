@@ -14,6 +14,13 @@ export async function middleware(request: NextRequest) {
   }
 
   let response = NextResponse.next({ request });
+  const sessionHeaders = new Headers();
+  const redirectWithSession = (url: URL) => {
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    sessionHeaders.forEach((value, name) => redirect.headers.set(name, value));
+    return redirect;
+  };
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -22,11 +29,18 @@ export async function middleware(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
+          // Large sessions span several cookies, so build the response once
+          // and attach them all: rebuilding it per cookie keeps only the last.
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) => {
-            request.cookies.set(name, value);
-            response = NextResponse.next({ request });
             response.cookies.set(name, value, options);
+          });
+          // Responses that set session cookies must never be cached.
+          Object.entries(headers).forEach(([name, value]) => {
+            sessionHeaders.set(name, value);
+            response.headers.set(name, value);
           });
         },
       },
@@ -44,7 +58,7 @@ export async function middleware(request: NextRequest) {
       "next",
       `${request.nextUrl.pathname}${request.nextUrl.search}`
     );
-    return NextResponse.redirect(redirectUrl);
+    return redirectWithSession(redirectUrl);
   }
 
   if (user && shouldRequireOnboarding(request.nextUrl.pathname)) {
@@ -58,7 +72,7 @@ export async function middleware(request: NextRequest) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/dashboard/welcome";
       redirectUrl.search = "";
-      return NextResponse.redirect(redirectUrl);
+      return redirectWithSession(redirectUrl);
     }
   }
 

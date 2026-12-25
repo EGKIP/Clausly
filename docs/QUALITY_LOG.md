@@ -1713,3 +1713,28 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-nmm6t8` (iOS step S12, PR #125)
+
+## 2026-12-25 (session refresh in middleware)
+
+### Quality Gates
+- `main` (`85239c0`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 766/766, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (116/116). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass.
+
+### Issues Found
+- **P1:** `src/middleware.ts` rebuilt its response for every cookie Supabase asked it to set, so only the last one reached the browser. A session too large for one cookie is split into chunks; after a token refresh the browser kept a mix of old and new chunks, which cannot be read, and the user was signed out. Smaller, single-cookie sessions are not affected by this part. The code is old but only started running with #120.
+- The dashboard redirects dropped refreshed session cookies entirely (part of the P3 noted on 2026-12-22), and responses setting session cookies lacked the no-store headers `@supabase/ssr` asks for.
+- Supabase security advisors unchanged.
+
+### Fixes Completed
+- Middleware sets all session cookies on one response, copies them onto its redirects, and applies the no-store headers to both.
+
+### Tests Added/Changed
+- `src/__tests__/middleware-session-refresh.test.ts`: refreshes a chunked session through the real `@supabase/ssr` client with stubbed network calls. All three tests fail without the fix.
+
+### Remaining Concerns
+- Found by code review and reproduced in tests; not observed in production logs, and how many sessions are large enough to be split is unknown.
+- Still open (P3): the onboarding redirect drops the original destination and treats a failed profile read as "not onboarded".
+- No iOS step this run: a P1 web fix comes first, and mobile PRs #129, #130 and #131 are already over the limit of two.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-y27qe6`

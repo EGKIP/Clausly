@@ -13,6 +13,7 @@ import {
   type ClientInfo,
 } from "./client";
 import type { reminderApproveSchema, reminderPatchLifecycleSchema } from "./reminders";
+import { profileResponseSchema, type ProfilePatch } from "./profile";
 
 /** The subset of `fetch` the client needs. */
 export type FetchLike = (
@@ -106,6 +107,9 @@ export function createApiClient(options: ApiClientOptions) {
   return {
     request,
     getClientConfig: (): Promise<ClientConfig> => request("/api/client-config", {}, clientConfigSchema),
+    getProfile: () => request("/api/profile", {}, profileResponseSchema),
+    updateProfile: (patch: ProfilePatch) =>
+      request("/api/profile", { method: "PATCH", body: patch }, profileResponseSchema),
     updateReminder: (id: string, patch: ReminderPatch) =>
       request(`/api/reminders/${encodeURIComponent(id)}`, { method: "PATCH", body: patch }),
     approveReminder: (id: string, overrides: ReminderApproval = {}) =>

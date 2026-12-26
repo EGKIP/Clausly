@@ -93,6 +93,10 @@ export function useUpload() {
         kind: "error",
         message: error instanceof UploadError ? error.message : "Couldn't upload this contract. Please try again.",
       });
+      // The server may still have saved the file; show it if so.
+      if (error instanceof UploadError && error.kind === "timeout") {
+        await queryClient.invalidateQueries({ queryKey: ["documents", userId] });
+      }
     } finally {
       busy.current = false;
       abortRef.current = null;

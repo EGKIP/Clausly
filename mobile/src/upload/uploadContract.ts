@@ -6,7 +6,7 @@
 // X-Clausly-Client like every other call (ADR-0003).
 import app from "../../app.json";
 
-export const MAX_UPLOAD_MB = 4; // keep in step with src/lib/upload/limits.ts
+export const MAX_UPLOAD_MB = 4; // checked against src/lib/upload/limits.ts in upload.test.tsx
 export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
 // Bounded so a stalled connection fails with a clear message instead of hanging forever.
@@ -30,7 +30,7 @@ export class UploadError extends Error {
   constructor(
     /** Safe to show to the user. */
     message: string,
-    readonly kind: "validation" | "auth" | "plan" | "too_large" | "network" | "server" | "cancelled",
+    readonly kind: "validation" | "auth" | "plan" | "too_large" | "network" | "timeout" | "server" | "cancelled",
   ) {
     super(message);
     this.name = "UploadError";
@@ -39,6 +39,10 @@ export class UploadError extends Error {
 
 export const TOO_LARGE_MESSAGE = `That file is too large. Contracts must be ${MAX_UPLOAD_MB} MB or smaller.`;
 const NETWORK_MESSAGE = "Couldn't upload. Check your connection and try again.";
+// The server may have accepted the file before the timeout, so don't suggest an
+// immediate retry: a duplicate would count toward the free plan limit.
+export const TIMEOUT_MESSAGE =
+  "The upload took too long to confirm. Check your documents list before trying again.";
 const SERVER_MESSAGE = "Couldn't upload this contract right now. Please try again.";
 const AUTH_MESSAGE = "Your session has expired. Sign in again to upload.";
 
@@ -97,7 +101,7 @@ export function uploadContract(options: UploadOptions): Promise<{ id: string }> 
         reject(describeFailure(xhr.status, body));
       };
       xhr.onerror = () => reject(new UploadError(NETWORK_MESSAGE, "network"));
-      xhr.ontimeout = () => reject(new UploadError(NETWORK_MESSAGE, "network"));
+      xhr.ontimeout = () => reject(new UploadError(TIMEOUT_MESSAGE, "timeout"));
       xhr.onabort = () => reject(new UploadError("Upload cancelled.", "cancelled"));
       signal?.addEventListener("abort", () => xhr.abort());
 

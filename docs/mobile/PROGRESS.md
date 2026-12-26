@@ -36,10 +36,10 @@ Phase C — core journey. Phase A is merged. Phase B is merged except S10, which
 |---|---|---|---|---|
 | S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | merged (#123) |
 | S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | merged (#125) |
-| S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | in-review |
+| S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | in-review (#129) |
 | S14 | Processing status via Realtime on `documents.status` | S13 | agent | todo |
 | S15 | Reminders: list, review/edit, approve/reject (409 `REMINDER_PAST` handled like web) | S12 | agent | todo |
-| S16 | Settings: profile, notification prefs, in-app account deletion, legal-information disclaimer | S09 | agent | todo |
+| S16 | Settings: profile, notification prefs, in-app account deletion, legal-information disclaimer | S09 | agent | in-review (#130, partial: no account deletion) |
 | S17 | Share-sheet "Open in Clausly" (needs a dev build) | S13 | agent + owner | todo |
 
 ### Phase D — Notifications, billing, hardening
@@ -88,3 +88,4 @@ Phase C — core journey. Phase A is merged. Phase B is merged except S10, which
 - 2026-12-24 — S06 (#117) and S11 (#123) merged. The S06 smoke passed end to end on staging at the merged commit (Linear CLA-3); its disposable account was deleted, so owner action 4 still stands for repeat runs and the live RLS check. Web gates green on `main` (764 + 26 tests), no production runtime errors in 48 h. Fixed a web crash on the Clauses tab of a contract with no clauses. S12 in review (#125, handoff on Linear CLA-2): read-only document detail with summary, dates, clauses with source quotes, and analyzing/failed/missing/error states.
 - 2026-12-24 — S13 in review (branch `claude/s13-ios-upload`, Linear CLA-8): Documents screen Upload button → system Files picker (PDF/DOCX/TXT/PNG/JPG) → multipart POST `/api/upload` via a scoped XHR transport (bearer token, X-Clausly-Client, upload progress, 4 MB pre-check, 400/401/402/413/network mapped to safe messages), list refetch on success. Needs `EXPO_PUBLIC_API_URL`; without it Upload says it is unavailable. Realtime status is S14.
 - 2026-12-24 — Sign-in brand pass in review (branch `claude/ios-signin-brand`, Linear CLA-9): web logomark (react-native-svg, geometry drift-tested), Instrument Serif wordmark, a single large rolling trust quote (same copy as web, drift-tested); Reduce Motion and the keyboard pause the motion. Decluttered: no chips, no redundant subtitle. Email/password unchanged. Apple, Google and magic link stay with S10 (blocked on owner config). Web grid backdrop not yet ported.
+- 2026-12-26 — Reconciled with GitHub: #125, #131 and #132 merged. Review follow-up on S13 (#129): API origin must be https (http only for this machine), size cap checked against the web's, an upload timeout no longer invites a duplicate. No new step: more than two mobile PRs are open.

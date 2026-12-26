@@ -1,11 +1,16 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import App from "../App";
+import { readApiUrl } from "../src/config";
 import { UPLOAD_DONE_MESSAGE } from "../src/screens/DocumentsScreen";
 import { UNAVAILABLE_MESSAGE, type Uploader } from "../src/upload/useUpload";
 import {
   CLIENT_HEADER_VALUE,
   MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_MB,
+  TIMEOUT_MESSAGE,
   TOO_LARGE_MESSAGE,
   UPLOAD_TIMEOUT_MS,
   UploadError,
@@ -102,6 +107,20 @@ describe("upload flow", () => {
     expect(screen.queryByText("Free plan is limited to 5 documents.")).toBeNull();
   });
 
+  it("refreshes the list after a timeout, in case the file was saved", async () => {
+    const uploader: Uploader = {
+      pick: async () => FILE,
+      upload: async () => {
+        throw new UploadError(TIMEOUT_MESSAGE, "timeout");
+      },
+    };
+    const { source } = await renderWith(uploader);
+    const before = source.list.mock.calls.length;
+    await fireEvent.press(screen.getByLabelText("Upload a contract"));
+    expect(await screen.findByText(TIMEOUT_MESSAGE)).toBeTruthy();
+    expect(source.list.mock.calls.length).toBeGreaterThan(before);
+  });
+
   it("says upload is unavailable when the build has no API origin", async () => {
     await renderWith(undefined);
     await fireEvent.press(screen.getByLabelText("Upload a contract"));
@@ -179,12 +198,15 @@ describe("uploadContract transport", () => {
     expect(server.message).not.toMatch(/constraint/); // never echo 5xx internals
   });
 
-  it("sets a bounded timeout and reports a timeout as a connection failure", async () => {
+  it("sets a bounded timeout and reports a timeout without inviting a duplicate", async () => {
     const xhr = fakeXhr(0, "") as ReturnType<typeof fakeXhr> & { timeout?: number };
     xhr.send = jest.fn(function () {
       xhr.ontimeout();
     });
-    await expect(uploadContract({ ...base, createRequest: () => xhr as never })).rejects.toMatchObject({ kind: "network" });
+    await expect(uploadContract({ ...base, createRequest: () => xhr as never })).rejects.toMatchObject({
+      kind: "timeout",
+      message: TIMEOUT_MESSAGE,
+    });
     expect(xhr.timeout).toBe(UPLOAD_TIMEOUT_MS);
   });
 
@@ -194,5 +216,26 @@ describe("uploadContract transport", () => {
       xhr.onerror();
     });
     await expect(uploadContract({ ...base, createRequest: () => xhr as never })).rejects.toMatchObject({ kind: "network" });
+  });
+});
+
+describe("upload configuration", () => {
+  it("uses the same size cap as the web app", () => {
+    const web = readFileSync(join(__dirname, "../../src/lib/upload/limits.ts"), "utf8");
+    expect(web).toContain(`export const MAX_UPLOAD_MB = ${MAX_UPLOAD_MB};`);
+  });
+
+  it.each([
+    ["https://app.example.test/", "https://app.example.test"],
+    ["http://127.0.0.1:8140", "http://127.0.0.1:8140"],
+    ["http://localhost:3000", "http://localhost:3000"],
+    ["http://app.example.test", null],
+    ["http://localhost.example.test", null],
+    ["https://app.example.test/path", null],
+    ["https://user@app.example.test", null],
+    ["app.example.test", null],
+    ["", null],
+  ])("only sends the token to a safe origin: %s", (raw, expected) => {
+    expect(readApiUrl(raw)).toBe(expected);
   });
 });

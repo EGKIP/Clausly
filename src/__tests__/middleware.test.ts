@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 const session = vi.hoisted(() => ({
   user: null as { id: string } | null,
   onboardedAt: null as string | null,
+  profileReadFails: false,
 }));
 
 vi.mock("@supabase/ssr", () => ({
@@ -15,7 +16,10 @@ vi.mock("@supabase/ssr", () => ({
     from: vi.fn(() => ({
       select: () => ({
         eq: () => ({
-          single: async () => ({ data: { onboarded_at: session.onboardedAt } }),
+          single: async () =>
+            session.profileReadFails
+              ? { data: null, error: { message: "unavailable" } }
+              : { data: { onboarded_at: session.onboardedAt }, error: null },
         }),
       }),
     })),
@@ -51,6 +55,7 @@ describe("middleware dashboard redirects", () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
     session.user = null;
     session.onboardedAt = null;
+    session.profileReadFails = false;
   });
 
   async function visit(path: string) {
@@ -92,5 +97,12 @@ describe("middleware dashboard redirects", () => {
     session.onboardedAt = "2026-06-07T00:00:00Z";
 
     expect((await visit("/dashboard")).location).toBeNull();
+  });
+
+  it("does not send users to the welcome page when the profile read fails", async () => {
+    session.user = { id: "user-1" };
+    session.profileReadFails = true;
+
+    expect((await visit("/dashboard/documents")).location).toBeNull();
   });
 });

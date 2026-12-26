@@ -1738,3 +1738,30 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-y27qe6`
+
+## 2026-12-26 (new users stuck on the welcome page)
+
+### Quality Gates
+- `main` (`b66d757`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (121/121). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 775/775, shared 26/26) · Build pass.
+
+### Issues Found
+- **P1:** since the middleware started running (#120), users who have not onboarded could not leave `/dashboard/welcome` by two of its three buttons. "Skip the tour" never recorded onboarding, so the middleware sent them back. "Take me to the dashboard" recorded it, but the client-side navigation replayed a redirect the sidebar had already prefetched, leaving the button on "Saving..." until a reload. A failed save had the same effect, with no message.
+- The middleware treated a failed profile read as "not onboarded" (P3 from 2026-12-22).
+- Supabase security advisors unchanged.
+
+### Fixes Completed
+- All three buttons save onboarding first, then leave with a full page load. A failed save shows a message and re-enables the button.
+- A failed profile read no longer redirects to the welcome page.
+
+### Tests Added/Changed
+- `src/app/dashboard/welcome/__tests__/page.test.tsx` (all five tests fail without the fix) and one case in `src/__tests__/middleware.test.ts`.
+- Reproduced, and the fix checked, in Chromium against a production build with a stubbed Supabase server.
+
+### Remaining Concerns
+- Not checked against real staging data.
+- Still open (P3): the onboarding redirect drops the original destination.
+- No iOS step this run: a P1 web fix comes first, and more than two mobile PRs are open. Review notes on S13 (#129) were addressed on its branch.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-buu2ma`

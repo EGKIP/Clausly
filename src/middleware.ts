@@ -68,7 +68,8 @@ export async function middleware(request: NextRequest) {
       .eq("id", user.id)
       .single();
 
-    if (!profile?.onboarded_at) {
+    // A failed read is not "not onboarded": let the page load and handle it.
+    if (profile && !profile.onboarded_at) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/dashboard/welcome";
       redirectUrl.search = "";

@@ -18,6 +18,16 @@ export function MarkOnboardedLink({
   const [pending, setPending] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
 
+  // Going back can restore this page from the browser's cache with the old
+  // state, which would leave the button disabled on "Saving...".
+  React.useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   async function finish() {
     setPending(true);
     setFailed(false);

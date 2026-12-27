@@ -1765,3 +1765,25 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-buu2ma`
+
+## 2026-12-27 (welcome page follow-up)
+
+### Quality Gates
+- `main` (`b66d757`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (121/121). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 776/776, shared 26/26) · Build pass.
+
+### Issues Found
+- No new P0/P1. The welcome page P1 from 2026-12-26 is still live until #133 is merged.
+- P4, from the review of #133: a welcome page restored from the browser's back/forward cache could keep its button disabled on "Saving...".
+
+### Fixes Completed
+- The welcome buttons reset when the browser restores the page.
+
+### Tests Added/Changed
+- One case in `src/app/dashboard/welcome/__tests__/page.test.tsx` (fails without the fix).
+
+### Remaining Concerns
+- No iOS step this run: the P1 above is not merged, and more than two mobile PRs are open. The remaining review note on S13 (#129) was addressed on its branch.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-buu2ma` (#133)

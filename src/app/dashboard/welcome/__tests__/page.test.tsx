@@ -41,6 +41,18 @@ describe("WelcomePage", () => {
     );
   });
 
+  it("re-enables the button when the browser restores the page after leaving", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    render(<WelcomePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Skip the tour" }));
+    await waitFor(() => expect(assign).toHaveBeenCalled());
+    expect((screen.getByRole("button", { name: "Saving..." }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
+
+    expect((screen.getByRole("button", { name: "Skip the tour" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it.each([
     ["a server error", () => Promise.resolve(new Response("{}", { status: 500 }))],
     ["a network failure", () => Promise.reject(new Error("offline"))],

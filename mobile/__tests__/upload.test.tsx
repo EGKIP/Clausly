@@ -12,6 +12,7 @@ import {
   MAX_UPLOAD_MB,
   TIMEOUT_MESSAGE,
   TOO_LARGE_MESSAGE,
+  UNCONFIRMED_MESSAGE,
   UPLOAD_TIMEOUT_MS,
   UploadError,
   describeFailure,
@@ -107,17 +108,20 @@ describe("upload flow", () => {
     expect(screen.queryByText("Free plan is limited to 5 documents.")).toBeNull();
   });
 
-  it("refreshes the list after a timeout, in case the file was saved", async () => {
+  it.each([
+    ["a timeout", "timeout", TIMEOUT_MESSAGE],
+    ["a dropped connection", "network", UNCONFIRMED_MESSAGE],
+  ] as const)("refreshes the list after %s, in case the file was saved", async (_label, kind, message) => {
     const uploader: Uploader = {
       pick: async () => FILE,
       upload: async () => {
-        throw new UploadError(TIMEOUT_MESSAGE, "timeout");
+        throw new UploadError(message, kind);
       },
     };
     const { source } = await renderWith(uploader);
     const before = source.list.mock.calls.length;
     await fireEvent.press(screen.getByLabelText("Upload a contract"));
-    expect(await screen.findByText(TIMEOUT_MESSAGE)).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
     expect(source.list.mock.calls.length).toBeGreaterThan(before);
   });
 
@@ -215,7 +219,22 @@ describe("uploadContract transport", () => {
     xhr.send = jest.fn(function () {
       xhr.onerror();
     });
-    await expect(uploadContract({ ...base, createRequest: () => xhr as never })).rejects.toMatchObject({ kind: "network" });
+    await expect(uploadContract({ ...base, createRequest: () => xhr as never })).rejects.toMatchObject({
+      kind: "network",
+      message: "Couldn't upload. Check your connection and try again.",
+    });
+  });
+
+  it("does not invite a retry when the connection drops after the whole file was sent", async () => {
+    const xhr = fakeXhr(0, "");
+    xhr.send = jest.fn(function () {
+      xhr.upload.onprogress?.({ lengthComputable: true, loaded: 4, total: 4 });
+      xhr.onerror();
+    });
+    await expect(uploadContract({ ...base, createRequest: () => xhr as never })).rejects.toMatchObject({
+      kind: "network",
+      message: UNCONFIRMED_MESSAGE,
+    });
   });
 });
 

@@ -10,3 +10,4 @@ export * from "./reminders";
 export type { Database, Json } from "./database";
 export * from "./client";
 export * from "./api-client";
+export * from "./profile";

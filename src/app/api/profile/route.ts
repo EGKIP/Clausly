@@ -1,21 +1,17 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import type { Profile } from "@clausly/shared";
 import { AUDIT_ACTIONS } from "@/lib/audit/actions";
 import { auditRequestMetadata, recordAuditEvent } from "@/lib/audit/log";
 import { canUploadDocument } from "@/lib/billing/plan";
 import { getStripe } from "@/lib/billing/stripe";
 import { createClient } from "@/lib/supabase/server";
-import { notificationPreferencesSchema, validationIssues } from "@/lib/validation/schemas";
+import { notificationPreferencesSchema, profilePatchSchema, validationIssues } from "@/lib/validation/schemas";
 import type { PlanName } from "@/lib/billing/limits";
 import type { Json } from "@/lib/supabase/types";
 
-const profileSchema = z.object({
-  displayName: z.string().trim().min(1).max(80).optional(),
-  notification_preferences: notificationPreferencesSchema.partial().optional(),
-}).strict();
-
 type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
-type NotificationPreferencesPatch = z.infer<typeof profileSchema>["notification_preferences"];
+type NotificationPreferencesPatch = z.infer<typeof profilePatchSchema>["notification_preferences"];
 
 export async function GET() {
   if (!hasSupabaseEnv()) {
@@ -26,7 +22,7 @@ export async function GET() {
       plan: "free",
       usage: { documents: { current: 0, limit: 5 } },
       mockMode: true,
-    });
+    } satisfies Profile);
   }
 
   const supabase = await createClient();
@@ -51,7 +47,7 @@ export async function GET() {
     plan: usage.plan,
     usage: { documents: { current: usage.current, limit: serializeLimit(usage.limit) } },
     mockMode: false,
-  });
+  } satisfies Profile);
 }
 
 export async function PATCH(request: Request) {
@@ -59,7 +55,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Supabase is not configured." }, { status: 503 });
   }
 
-  const parsed = profileSchema.safeParse(await request.json().catch(() => null));
+  const parsed = profilePatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -117,7 +113,7 @@ export async function PATCH(request: Request) {
     plan: usage.plan,
     usage: { documents: { current: usage.current, limit: serializeLimit(usage.limit) } },
     mockMode: false,
-  });
+  } satisfies Profile);
 }
 
 export async function DELETE(request: Request) {

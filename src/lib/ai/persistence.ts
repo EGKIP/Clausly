@@ -13,9 +13,10 @@ export type PersistResult = {
 };
 
 /**
- * Persist a validated analysis result for an owned document. Updates the
- * documents row, inserts clauses/dates/reminders, and rolls back to
- * status='failed' if any insert fails so the caller gets a clean retry path.
+ * Persist a validated analysis result for an owned document. Inserts
+ * clauses/dates/reminders, then marks the documents row 'ready', and rolls
+ * back to status='failed' if any insert fails so the caller gets a clean
+ * retry path.
  * Replaces any existing clauses, dates, and reminders for this
  * (documentId, userId) pair before inserting the new snapshot.
  *
@@ -56,32 +57,6 @@ export async function persistAnalysis(
   const { error: reminderClearError } = await supabase
     .from("reminders").delete().eq("document_id", documentId).eq("user_id", userId);
   if (reminderClearError) throw new AnalysisPersistenceError("reminders.clear", reminderClearError.message);
-
-  const documentUpdate = {
-    title: result.documentTitle,
-    document_type: result.documentType,
-    jurisdiction: result.jurisdiction,
-    page_count: result.pageCount ?? 0,
-    risk_level: uiRiskToApi[result.riskLevel],
-    monthly_value: result.monthlyValue,
-    effective_date: result.effectiveDate,
-    end_date: result.endDate,
-    notice_window_days: result.noticeWindowDays,
-    summary_short: result.summaryShort,
-    summary: result.summaryLong || result.summaryShort,
-    tags: result.tags,
-    status: "ready" as const,
-    error_message: null,
-    failure_category: null,
-  };
-
-  const { error: updateError } = await supabase
-    .from("documents")
-    .update(documentUpdate)
-    .eq("id", documentId)
-    .eq("user_id", userId)
-    .eq("analysis_attempts", attemptToken);
-  if (updateError) throw new AnalysisPersistenceError("documents.update", updateError.message);
 
   const clauseRows = result.clauses.map((clause) => ({
     user_id: userId,
@@ -140,6 +115,35 @@ export async function persistAnalysis(
     if (error) return rollback(supabase, documentId, userId, attemptToken, "reminders.insert", error.message);
     reminderIds = (data ?? []).map((row: { id: string }) => row.id);
   }
+
+  // Publish 'ready' last. The document page refreshes once when it sees
+  // 'ready', and only an 'analyzing' document is retried by the recovery
+  // sweep, so flipping earlier could leave a contract with no clauses.
+  const documentUpdate = {
+    title: result.documentTitle,
+    document_type: result.documentType,
+    jurisdiction: result.jurisdiction,
+    page_count: result.pageCount ?? 0,
+    risk_level: uiRiskToApi[result.riskLevel],
+    monthly_value: result.monthlyValue,
+    effective_date: result.effectiveDate,
+    end_date: result.endDate,
+    notice_window_days: result.noticeWindowDays,
+    summary_short: result.summaryShort,
+    summary: result.summaryLong || result.summaryShort,
+    tags: result.tags,
+    status: "ready" as const,
+    error_message: null,
+    failure_category: null,
+  };
+
+  const { error: updateError } = await supabase
+    .from("documents")
+    .update(documentUpdate)
+    .eq("id", documentId)
+    .eq("user_id", userId)
+    .eq("analysis_attempts", attemptToken);
+  if (updateError) throw new AnalysisPersistenceError("documents.update", updateError.message);
 
   return { documentId, clauseIds, dateIds, reminderIds };
 }

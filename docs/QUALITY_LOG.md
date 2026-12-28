@@ -1738,3 +1738,31 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-y27qe6`
+
+## 2026-12-28 (analysis results saved in the wrong order)
+
+### Quality Gates
+- `main` (`b66d757`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (121/121). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 775/775, shared 26/26) · Build pass.
+
+### Issues Found
+- **P2:** `persistAnalysis` marked a document `ready` before saving its clauses, dates and reminders. The document page refreshes once when it sees `ready`, so it could load in between and show no clauses or reminders until a reload. If the function died in between, the document stayed `ready` with missing results: the recovery sweep only retries `analyzing` and `pending` documents, and Re-analyze only accepts failed ones.
+- **P3:** DOCX and image uploads kept their file name as the title. Only a `.pdf` file name was recognised as a default title, so the title found by the analysis was dropped for the other types.
+- The welcome page P1 from 2026-12-26 is still live until #133 is merged.
+- Supabase security advisors unchanged.
+
+### Fixes Completed
+- The document is marked `ready` last, after its clauses, dates and reminders are saved.
+- `.docx`, `.png`, `.jpg` and `.jpeg` file names count as default titles. `.txt` does not: pasted text is stored under a name built from the title the user typed, so the two cannot be told apart.
+
+### Tests Added/Changed
+- One case in `src/lib/ai/__tests__/persistence.test.ts` and four file-type cases in `run-analysis.test.ts` (all fail without the fix), plus one that keeps a title typed for pasted text.
+
+### Remaining Concerns
+- Found by code review; not observed in production, and not run against staging.
+- Documents already saved with a file name title, or left `ready` without results, are not changed.
+- Uploaded `.txt` files still keep their file name as the title.
+- No iOS step this run: the P1 above is not merged, and more than two mobile PRs are open.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-snjdww`

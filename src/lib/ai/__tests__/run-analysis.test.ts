@@ -265,6 +265,45 @@ describe("runAnalysis", () => {
     expect(db().documents[0].title).toBe("Vehicle financing agreement");
   });
 
+  it.each(["service-v2.docx", "scan.png", "scan.jpg", "scan.JPEG"])(
+    "upgrades the filename-derived title of %s",
+    async (fileName) => {
+      const document = seedDocument(userA, {
+        status: "pending",
+        analysis_attempts: 0,
+        title: fileName.replace(/\.\w+$/, ""),
+        file_name: fileName,
+        mime_type: fileName.endsWith(".docx")
+          ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          : "image/png",
+      });
+      seedStoredPdf(document.storage_path);
+      extractDocxTextMock.mockResolvedValue("Service agreement text.");
+      extractImageTextMock.mockResolvedValue("Service agreement text.");
+      analyzeDocumentMock.mockResolvedValue(analysisResult({ documentTitle: "Service agreement" }));
+
+      await runAnalysis(createSupabaseClient() as never, document.id, userA.id);
+
+      expect(db().documents[0].title).toBe("Service agreement");
+    },
+  );
+
+  it("keeps the title typed for pasted text when it matches the stored file name", async () => {
+    const document = seedDocument(userA, {
+      status: "pending",
+      analysis_attempts: 0,
+      title: "lease",
+      file_name: "lease.txt",
+      mime_type: "text/plain",
+    });
+    seedStoredPdf(document.storage_path);
+    analyzeDocumentMock.mockResolvedValue(analysisResult({ documentTitle: "Residential lease agreement" }));
+
+    await runAnalysis(createSupabaseClient() as never, document.id, userA.id);
+
+    expect(db().documents[0].title).toBe("lease");
+  });
+
   it("marks the document failed with a category when extraction throws", async () => {
     const document = seedDocument(userA, { status: "pending", analysis_attempts: 0 });
     seedStoredPdf(document.storage_path);

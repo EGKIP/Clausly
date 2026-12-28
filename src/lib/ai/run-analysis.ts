@@ -221,9 +221,11 @@ export async function markAnalysisFailed(
     .eq("status", "analyzing");
 }
 
+// .txt is left out on purpose: pasted text is stored under a file name built
+// from the title the user typed, so "lease" and "lease.txt" match there too.
 function isFilenameDerivedTitle(title: string, fileName: string) {
   const trimmed = title.trim();
-  return trimmed === fileName.trim() || trimmed === fileName.replace(/\.pdf$/i, "").trim();
+  return trimmed === fileName.trim() || trimmed === fileName.replace(/\.(pdf|docx|png|jpe?g)$/i, "").trim();
 }
 
 function errorMessage(error: unknown) {

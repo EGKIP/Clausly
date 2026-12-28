@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../src/auth/AuthProvider";
 import { SettingsScreen } from "../src/screens/SettingsScreen";
 import { createFakeAuth, makeSession } from "../test-utils/fakeAuth";
@@ -14,9 +15,9 @@ const profile = {
 async function showSettings() {
   const auth = createFakeAuth(makeSession());
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
-  await render(<QueryClientProvider client={queryClient}><AuthProvider client={auth.client}>
+  await render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } }}><QueryClientProvider client={queryClient}><AuthProvider client={auth.client}>
     <SettingsScreen />
-  </AuthProvider></QueryClientProvider>);
+  </AuthProvider></QueryClientProvider></SafeAreaProvider>);
 }
 
 beforeEach(() => { process.env.EXPO_PUBLIC_API_URL = "https://staging.example.test"; });

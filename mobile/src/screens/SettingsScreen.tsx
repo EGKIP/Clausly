@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createApiClient, type ProfilePatch } from "@clausly/shared";
 import { useAuth } from "../auth/AuthProvider";
 import { LegalNotice } from "../components/LegalNotice";
@@ -10,6 +11,7 @@ import { useTheme } from "../theme/ThemeProvider";
 
 export function SettingsScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { session, signOut, getAccessToken } = useAuth();
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = useState(false);
@@ -81,7 +83,7 @@ export function SettingsScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: spacing.xl, gap: spacing.xl }}>
+      contentContainerStyle={{ padding: spacing.xl, paddingTop: insets.top + spacing.xl, gap: spacing.xl }}>
       <Text accessibilityRole="header" style={{ ...typography.title, color: colors.foreground }}>Settings</Text>
       <View style={{ gap: spacing.sm }}>
         <Text accessibilityRole="header" style={heading}>Account</Text>

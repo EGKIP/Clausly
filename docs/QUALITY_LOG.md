@@ -1748,6 +1748,7 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 ### Issues Found
 - **P2:** `persistAnalysis` marked a document `ready` before saving its clauses, dates and reminders. The document page refreshes once when it sees `ready`, so it could load in between and show no clauses or reminders until a reload. If the function died in between, the document stayed `ready` with missing results: the recovery sweep only retries `analyzing` and `pending` documents, and Re-analyze only accepts failed ones.
 - **P3:** DOCX and image uploads kept their file name as the title. Only a `.pdf` file name was recognised as a default title, so the title found by the analysis was dropped for the other types.
+- **P3 (test-only, turned CI red on this branch):** nine test files never unmounted what they rendered. React could keep working after jsdom was torn down and fail the run with `window is not defined`, with every test passing. Seen in `auth-shell.test.tsx`.
 - The welcome page P1 from 2026-12-26 is still live until #133 is merged.
 - Supabase security advisors unchanged.
 
@@ -1756,6 +1757,7 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 - `.docx`, `.png`, `.jpg` and `.jpeg` file names count as default titles. `.txt` does not: pasted text is stored under a name built from the title the user typed, so the two cannot be told apart.
 
 ### Tests Added/Changed
+- `tests/setup.ts` unmounts rendered components after every test.
 - One case in `src/lib/ai/__tests__/persistence.test.ts` and four file-type cases in `run-analysis.test.ts` (all fail without the fix), plus one that keeps a title typed for pasted text.
 
 ### Remaining Concerns

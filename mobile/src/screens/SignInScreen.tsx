@@ -11,6 +11,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../auth/AuthProvider";
+import { useSerifFont } from "../brand/fonts";
+import { Logomark } from "../brand/Logomark";
+import { TrustQuotes } from "../brand/TrustQuotes";
 import { LegalNotice } from "../components/LegalNotice";
 import { radii, spacing, typography } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
@@ -27,6 +30,7 @@ export function SignInScreen({ configured = true }: { configured?: boolean }) {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const serif = useSerifFont();
 
   const canSubmit = configured && !submitting && email.trim().length > 0 && password.length > 0;
 
@@ -64,19 +68,23 @@ export function SignInScreen({ configured = true }: { configured?: boolean }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           flexGrow: 1,
-          justifyContent: "center",
           padding: spacing.lg,
-          paddingTop: insets.top + spacing.lg,
+          paddingTop: insets.top + spacing.xl,
         }}
       >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <Logomark size={32} />
+          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: serif, fontSize: 22, color: colors.foreground }}>Clausly</Text>
+        </View>
+        {/* The one moving thing on the screen: a quote that rolls up, kept close to the form. */}
+        <View style={{ marginTop: spacing.xxl, marginBottom: spacing.xl }}>
+          <TrustQuotes serif={serif} />
+        </View>
         <Text accessibilityRole="header" style={{ ...typography.title, color: colors.foreground }}>
           Sign in
         </Text>
-        <Text style={{ ...typography.body, color: colors.muted, marginTop: spacing.sm }}>
-          Sign in to Clausly with your email and password.
-        </Text>
 
-        <View style={{ marginTop: spacing.xl, gap: spacing.md }}>
+        <View style={{ marginTop: spacing.lg, gap: spacing.md }}>
           <TextInput
             accessibilityLabel="Email"
             placeholder="Email"

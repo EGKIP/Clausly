@@ -1713,3 +1713,77 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-nmm6t8` (iOS step S12, PR #125)
+
+## 2026-12-25 (session refresh in middleware)
+
+### Quality Gates
+- `main` (`85239c0`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 766/766, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (116/116). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass.
+
+### Issues Found
+- **P1:** `src/middleware.ts` rebuilt its response for every cookie Supabase asked it to set, so only the last one reached the browser. A session too large for one cookie is split into chunks; after a token refresh the browser kept a mix of old and new chunks, which cannot be read, and the user was signed out. Smaller, single-cookie sessions are not affected by this part. The code is old but only started running with #120.
+- The dashboard redirects dropped refreshed session cookies entirely (part of the P3 noted on 2026-12-22), and responses setting session cookies lacked the no-store headers `@supabase/ssr` asks for.
+- Supabase security advisors unchanged.
+
+### Fixes Completed
+- Middleware sets all session cookies on one response, copies them onto its redirects, and applies the no-store headers to both.
+
+### Tests Added/Changed
+- `src/__tests__/middleware-session-refresh.test.ts`: refreshes a chunked session through the real `@supabase/ssr` client with stubbed network calls. All three tests fail without the fix.
+
+### Remaining Concerns
+- Found by code review and reproduced in tests; not observed in production logs, and how many sessions are large enough to be split is unknown.
+- Still open (P3): the onboarding redirect drops the original destination and treats a failed profile read as "not onboarded".
+- No iOS step this run: a P1 web fix comes first, and mobile PRs #129, #130 and #131 are already over the limit of two.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-y27qe6`
+
+## 2026-12-26 (new users stuck on the welcome page)
+
+### Quality Gates
+- `main` (`b66d757`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (121/121). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 775/775, shared 26/26) · Build pass.
+
+### Issues Found
+- **P1:** since the middleware started running (#120), users who have not onboarded could not leave `/dashboard/welcome` by two of its three buttons. "Skip the tour" never recorded onboarding, so the middleware sent them back. "Take me to the dashboard" recorded it, but the client-side navigation replayed a redirect the sidebar had already prefetched, leaving the button on "Saving..." until a reload. A failed save had the same effect, with no message.
+- The middleware treated a failed profile read as "not onboarded" (P3 from 2026-12-22).
+- Supabase security advisors unchanged.
+
+### Fixes Completed
+- All three buttons save onboarding first, then leave with a full page load. A failed save shows a message and re-enables the button.
+- A failed profile read no longer redirects to the welcome page.
+
+### Tests Added/Changed
+- `src/app/dashboard/welcome/__tests__/page.test.tsx` (all five tests fail without the fix) and one case in `src/__tests__/middleware.test.ts`.
+- Reproduced, and the fix checked, in Chromium against a production build with a stubbed Supabase server.
+
+### Remaining Concerns
+- Not checked against real staging data.
+- Still open (P3): the onboarding redirect drops the original destination.
+- No iOS step this run: a P1 web fix comes first, and more than two mobile PRs are open. Review notes on S13 (#129) were addressed on its branch.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-buu2ma`
+
+## 2026-12-27 (welcome page follow-up)
+
+### Quality Gates
+- `main` (`b66d757`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (121/121). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 776/776, shared 26/26) · Build pass.
+
+### Issues Found
+- No new P0/P1. The welcome page P1 from 2026-12-26 is still live until #133 is merged.
+- P4, from the review of #133: a welcome page restored from the browser's back/forward cache could keep its button disabled on "Saving...".
+
+### Fixes Completed
+- The welcome buttons reset when the browser restores the page.
+
+### Tests Added/Changed
+- One case in `src/app/dashboard/welcome/__tests__/page.test.tsx` (fails without the fix).
+
+### Remaining Concerns
+- No iOS step this run: the P1 above is not merged, and more than two mobile PRs are open. The remaining review note on S13 (#129) was addressed on its branch.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-buu2ma` (#133)

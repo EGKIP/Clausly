@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createApiClient, type ProfilePatch } from "@clausly/shared";
 import { useAuth } from "../auth/AuthProvider";
 import { LegalNotice } from "../components/LegalNotice";
+import { readApiUrl } from "../config";
 import app from "../../app.json";
 import { radii, spacing, typography } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
@@ -19,8 +20,8 @@ export function SettingsScreen() {
   const [nameEdit, setNameEdit] = useState<string | null>(null);
   const [emailEdit, setEmailEdit] = useState<boolean | null>(null);
   const api = useMemo(() => {
-    const baseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
-    if (!baseUrl || !/^https:\/\/[^/?#@\s]+\/?$/i.test(baseUrl)) return null;
+    const baseUrl = readApiUrl();
+    if (!baseUrl) return null;
     return createApiClient({ baseUrl, client: { platform: "ios", version: app.expo.version }, getAccessToken });
   }, [getAccessToken]);
   const userId = session?.user.id;

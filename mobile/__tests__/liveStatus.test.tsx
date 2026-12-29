@@ -214,10 +214,10 @@ describe("nextPollMs", () => {
 
 describe("createSupabaseLiveStatusSource", () => {
   function fakeClient() {
-    const calls: { filter?: unknown; callback?: (payload: unknown) => void; status?: (s: string) => void; name?: string } = {};
+    const calls: { filters: unknown[]; callback?: (payload: unknown) => void; status?: (s: string) => void; name?: string } = { filters: [] };
     const channel: { on: jest.Mock; subscribe: jest.Mock } = {
       on: jest.fn((_type: string, filter: unknown, callback: (payload: unknown) => void) => {
-        calls.filter = filter;
+        calls.filters.push(filter);
         calls.callback = callback;
         return channel;
       }),
@@ -243,12 +243,15 @@ describe("createSupabaseLiveStatusSource", () => {
     createSupabaseLiveStatusSource(client as never).subscribe("user-1", { onChange, onState });
 
     expect(calls.name).toBe("documents-status:user-1");
-    expect(calls.filter).toEqual({ event: "*", schema: "public", table: "documents", filter: "user_id=eq.user-1" });
+    // No "*" and no DELETE: Realtime does not apply RLS to delete events.
+    const own = { schema: "public", table: "documents", filter: "user_id=eq.user-1" };
+    expect(calls.filters).toEqual([
+      { event: "INSERT", ...own },
+      { event: "UPDATE", ...own },
+    ]);
 
     calls.callback?.({ new: { id: "doc-9", status: "ready" }, old: {} });
     expect(onChange).toHaveBeenLastCalledWith({ id: "doc-9" });
-    calls.callback?.({ new: {}, old: { id: "doc-3" } }); // a delete carries only the old row
-    expect(onChange).toHaveBeenLastCalledWith({ id: "doc-3" });
     calls.callback?.({ new: {}, old: {} });
     expect(onChange).toHaveBeenLastCalledWith({ id: null });
 

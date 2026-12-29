@@ -40,19 +40,17 @@ type ChannelClient = Pick<SupabaseClient, "channel" | "removeChannel">;
 export function createSupabaseLiveStatusSource(client: ChannelClient): LiveStatusSource {
   return {
     subscribe(userId, { onChange, onState }) {
+      // Never "*": Realtime cannot apply RLS (or this filter) to DELETE events. A delete
+      // made elsewhere shows on the next re-read instead.
+      const filter = { schema: "public", table: "documents", filter: `user_id=eq.${userId}` } as const;
+      const onRow = (payload: { new: unknown }) => {
+        const id = (payload.new as { id?: unknown } | null | undefined)?.id;
+        onChange({ id: typeof id === "string" ? id : null });
+      };
       const channel = client
         .channel(`documents-status:${userId}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "documents", filter: `user_id=eq.${userId}` },
-          (payload) => {
-            // A delete carries only the old row; `new` arrives as an empty object.
-            const id = [payload.new, payload.old]
-              .map((row) => (row as { id?: unknown } | null | undefined)?.id)
-              .find((value): value is string => typeof value === "string");
-            onChange({ id: id ?? null });
-          },
-        )
+        .on("postgres_changes", { event: "INSERT", ...filter }, onRow)
+        .on("postgres_changes", { event: "UPDATE", ...filter }, onRow)
         .subscribe((status) => {
           onState(status === "SUBSCRIBED" ? "connected" : "disconnected");
         });

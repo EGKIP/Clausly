@@ -1823,3 +1823,9 @@ Tests cover push, failure, open-detail, reconnect, sign-out, account switch,
 unmount, polling stop, and the Supabase channel wiring (including a delete event).
 
 Branch: `claude/s14-ios-live-status` (CLA-10).
+
+### 2026-12-29 (iOS: live status no longer subscribes to deletes)
+
+The S14 subscription used `event: "*"`. Supabase Realtime does not apply RLS to
+DELETE events, so it now registers only INSERT and UPDATE. A delete made on
+another device appears on the next re-read (foreground, reconnect or refresh).

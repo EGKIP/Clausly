@@ -6,6 +6,7 @@ export {
   documentTypeSchema,
   iso8601DateSchema,
   notificationPreferencesSchema,
+  profilePatchSchema,
   reminderChannelSchema,
   reminderCreateSchema,
   reminderOffsetSchema,

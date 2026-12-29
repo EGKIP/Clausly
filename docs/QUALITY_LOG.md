@@ -1739,32 +1739,68 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 ### PR/Branch
 - Branch: `claude/upbeat-newton-y27qe6`
 
-## 2026-12-28 (analysis results saved in the wrong order)
+## 2026-12-26 (new users stuck on the welcome page)
 
 ### Quality Gates
 - `main` (`b66d757`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (121/121). No Vercel runtime errors in the last 48 h.
 - This branch: Lint pass · Typecheck pass · Unit tests pass (web 775/775, shared 26/26) · Build pass.
 
 ### Issues Found
-- **P2:** `persistAnalysis` marked a document `ready` before saving its clauses, dates and reminders. The document page refreshes once when it sees `ready`, so it could load in between and show no clauses or reminders until a reload. If the function died in between, the document stayed `ready` with missing results: the recovery sweep only retries `analyzing` and `pending` documents, and Re-analyze only accepts failed ones.
-- **P3:** DOCX and image uploads kept their file name as the title. Only a `.pdf` file name was recognised as a default title, so the title found by the analysis was dropped for the other types.
-- **P3 (test-only, turned CI red on this branch):** nine test files never unmounted what they rendered. React could keep working after jsdom was torn down and fail the run with `window is not defined`, with every test passing. Seen in `auth-shell.test.tsx`.
-- The welcome page P1 from 2026-12-26 is still live until #133 is merged.
+- **P1:** since the middleware started running (#120), users who have not onboarded could not leave `/dashboard/welcome` by two of its three buttons. "Skip the tour" never recorded onboarding, so the middleware sent them back. "Take me to the dashboard" recorded it, but the client-side navigation replayed a redirect the sidebar had already prefetched, leaving the button on "Saving..." until a reload. A failed save had the same effect, with no message.
+- The middleware treated a failed profile read as "not onboarded" (P3 from 2026-12-22).
 - Supabase security advisors unchanged.
 
 ### Fixes Completed
-- The document is marked `ready` last, after its clauses, dates and reminders are saved.
-- `.docx`, `.png`, `.jpg` and `.jpeg` file names count as default titles. `.txt` does not: pasted text is stored under a name built from the title the user typed, so the two cannot be told apart.
+- All three buttons save onboarding first, then leave with a full page load. A failed save shows a message and re-enables the button.
+- A failed profile read no longer redirects to the welcome page.
 
 ### Tests Added/Changed
-- `tests/setup.ts` unmounts rendered components after every test.
-- One case in `src/lib/ai/__tests__/persistence.test.ts` and four file-type cases in `run-analysis.test.ts` (all fail without the fix), plus one that keeps a title typed for pasted text.
+- `src/app/dashboard/welcome/__tests__/page.test.tsx` (all five tests fail without the fix) and one case in `src/__tests__/middleware.test.ts`.
+- Reproduced, and the fix checked, in Chromium against a production build with a stubbed Supabase server.
 
 ### Remaining Concerns
-- Found by code review; not observed in production, and not run against staging.
-- Documents already saved with a file name title, or left `ready` without results, are not changed.
-- Uploaded `.txt` files still keep their file name as the title.
-- No iOS step this run: the P1 above is not merged, and more than two mobile PRs are open.
+- Not checked against real staging data.
+- Still open (P3): the onboarding redirect drops the original destination.
+- No iOS step this run: a P1 web fix comes first, and more than two mobile PRs are open. Review notes on S13 (#129) were addressed on its branch.
 
 ### PR/Branch
-- Branch: `claude/upbeat-newton-snjdww`
+- Branch: `claude/upbeat-newton-buu2ma`
+
+## 2026-12-27 (welcome page follow-up)
+
+### Quality Gates
+- `main` (`b66d757`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 769/769, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (121/121). No Vercel runtime errors in the last 48 h.
+- This branch: Lint pass · Typecheck pass · Unit tests pass (web 776/776, shared 26/26) · Build pass.
+
+### Issues Found
+- No new P0/P1. The welcome page P1 from 2026-12-26 is still live until #133 is merged.
+- P4, from the review of #133: a welcome page restored from the browser's back/forward cache could keep its button disabled on "Saving...".
+
+### Fixes Completed
+- The welcome buttons reset when the browser restores the page.
+
+### Tests Added/Changed
+- One case in `src/app/dashboard/welcome/__tests__/page.test.tsx` (fails without the fix).
+
+### Remaining Concerns
+- No iOS step this run: the P1 above is not merged, and more than two mobile PRs are open. The remaining review note on S13 (#129) was addressed on its branch.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-buu2ma` (#133)
+
+## 2026-12-28 (analysis results saved in the wrong order)
+
+`persistAnalysis` marked a document ready before saving clauses, dates, and
+reminders. A client could refresh before those writes completed, or a stopped
+worker could leave a ready document with missing results. Publish ready after
+the related writes so the recovery sweep can still pick up interrupted runs.
+
+DOCX and image filenames now count as default titles, like PDF filenames.
+Pasted text keeps the title the user entered. Tests cover write ordering and
+file-derived titles. The web test setup also unmounts rendered components to
+prevent React work from outliving jsdom.
+
+This change does not repair existing incomplete results or make child-row
+writes transactional. Live staging verification remains separate from CI.
+
+Branch: `claude/upbeat-newton-snjdww` (#134).

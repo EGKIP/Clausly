@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   ArrowRight,
   BellRing,
@@ -127,12 +126,9 @@ export default function WelcomePage() {
           <ArrowRight className="size-4" />
           Take me to the dashboard
         </MarkOnboardedLink>
-        <Link
-          href="/dashboard/documents"
-          className="ml-auto inline-flex items-center gap-1.5 text-[12.5px] text-[var(--muted)] hover:text-[var(--foreground)]"
-        >
+        <MarkOnboardedLink href="/dashboard/documents" variant="text">
           <FileText className="size-3.5" /> Skip the tour
-        </Link>
+        </MarkOnboardedLink>
       </div>
 
       {/* What happens after upload */}

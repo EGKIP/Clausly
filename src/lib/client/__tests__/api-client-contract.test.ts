@@ -1,10 +1,11 @@
 import { ApiError, apiErrorBodySchema, createApiClient, type FetchLike } from "@clausly/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSupabaseClient, db, resetSupabaseMock, seedDocument, seedReminder, userA } from "@/../tests/helpers/supabase";
+import { createSupabaseClient, db, resetSupabaseMock, seedDocument, seedReminder, seedUser, setSupabaseUser, userA } from "@/../tests/helpers/supabase";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => createSupabaseClient() }));
 
 import { GET as clientConfig } from "@/app/api/client-config/route";
+import { GET as getProfile, PATCH as patchProfile } from "@/app/api/profile/route";
 import { PATCH as patchReminder } from "@/app/api/reminders/[id]/route";
 import { POST as approveReminder } from "@/app/api/reminders/[id]/approve/route";
 
@@ -18,6 +19,10 @@ const routeFetch: FetchLike = async (url, init) => {
   let response: Response;
   if (pathname === "/api/client-config" && init.method === "GET") {
     response = await clientConfig(request);
+  } else if (pathname === "/api/profile" && init.method === "GET") {
+    response = await getProfile();
+  } else if (pathname === "/api/profile" && init.method === "PATCH") {
+    response = await patchProfile(request);
   } else if ((match = /^\/api\/reminders\/([^/]+)\/approve$/.exec(pathname)) && init.method === "POST") {
     response = await approveReminder(request, context(decodeURIComponent(match[1])));
   } else if ((match = /^\/api\/reminders\/([^/]+)$/.exec(pathname)) && init.method === "PATCH") {
@@ -52,6 +57,27 @@ describe("shared API client against the route handlers", () => {
     await api.updateReminder(reminder.id, { fire_on: fireOn, reminder_time: "09:30" });
 
     expect(db().reminders[0]).toMatchObject({ fire_on: fireOn, reminder_time: "09:30", status: "suggested" });
+  });
+
+  it("reads and updates Settings using the shared profile contract", async () => {
+    seedUser(userA, { subscription_tier: "free" });
+    const before = await api.getProfile();
+    expect(before).toMatchObject({ email: userA.email, plan: "free", mockMode: false });
+
+    await expect(api.updateProfile({
+      displayName: "  Native QA  ",
+      notification_preferences: { email: false },
+    })).resolves.toMatchObject({
+      displayName: "Native QA", notificationPreferences: { email: false },
+    });
+    await expect(api.getProfile()).resolves.toMatchObject({
+      displayName: "Native QA", notificationPreferences: { email: false },
+    });
+  });
+
+  it("does not return a real settings profile to a signed-out caller", async () => {
+    setSupabaseUser(null);
+    await expect(api.getProfile()).rejects.toMatchObject({ status: 401 });
   });
 
   it("surfaces a route validation error as ApiError with issues", async () => {

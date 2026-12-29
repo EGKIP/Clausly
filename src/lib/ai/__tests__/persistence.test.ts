@@ -127,4 +127,25 @@ describe("persistAnalysis", () => {
       analysis_attempts: 2,
     });
   });
+
+  it("marks the document ready only after clauses, dates and reminders are saved", async () => {
+    const document = seedDocument(userA, { status: "analyzing" });
+    const client = createSupabaseClient();
+    const statusAtInsert: Record<string, unknown> = {};
+    const originalFrom = client.from.bind(client);
+    vi.spyOn(client, "from").mockImplementation(((table: string) => {
+      const query = originalFrom(table as never) as unknown as { insert: (rows: unknown) => unknown };
+      const insert = query.insert.bind(query);
+      query.insert = (rows) => {
+        statusAtInsert[table] = db().documents[0].status;
+        return insert(rows);
+      };
+      return query;
+    }) as never);
+
+    await persistAnalysis(client as never, document.id, userA.id, result(), 0);
+
+    expect(statusAtInsert).toEqual({ clauses: "analyzing", dates: "analyzing", reminders: "analyzing" });
+    expect(db().documents[0].status).toBe("ready");
+  });
 });

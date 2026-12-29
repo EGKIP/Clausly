@@ -1787,3 +1787,20 @@ Daily autonomous quality/maintenance runs for Clausly. Newest entries at the bot
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-buu2ma` (#133)
+
+## 2026-12-28 (analysis results saved in the wrong order)
+
+`persistAnalysis` marked a document ready before saving clauses, dates, and
+reminders. A client could refresh before those writes completed, or a stopped
+worker could leave a ready document with missing results. Publish ready after
+the related writes so the recovery sweep can still pick up interrupted runs.
+
+DOCX and image filenames now count as default titles, like PDF filenames.
+Pasted text keeps the title the user entered. Tests cover write ordering and
+file-derived titles. The web test setup also unmounts rendered components to
+prevent React work from outliving jsdom.
+
+This change does not repair existing incomplete results or make child-row
+writes transactional. Live staging verification remains separate from CI.
+
+Branch: `claude/upbeat-newton-snjdww` (#134).

@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { createApiClient, type ProfilePatch } from "@clausly/shared";
+import type { ProfilePatch } from "@clausly/shared";
+import { useApiClient } from "../api/useApiClient";
 import { useAuth } from "../auth/AuthProvider";
 import { LegalNotice } from "../components/LegalNotice";
-import { readApiUrl } from "../config";
-import app from "../../app.json";
 import { radii, spacing, typography } from "../theme/tokens";
 import { useTheme } from "../theme/ThemeProvider";
 
@@ -19,11 +18,7 @@ export function SettingsScreen() {
   const [signOutError, setSignOutError] = useState(false);
   const [nameEdit, setNameEdit] = useState<string | null>(null);
   const [emailEdit, setEmailEdit] = useState<boolean | null>(null);
-  const api = useMemo(() => {
-    const baseUrl = readApiUrl();
-    if (!baseUrl) return null;
-    return createApiClient({ baseUrl, client: { platform: "ios", version: app.expo.version }, getAccessToken });
-  }, [getAccessToken]);
+  const api = useApiClient();
   const userId = session?.user.id;
   const key = ["profile", userId];
   const profile = useQuery({

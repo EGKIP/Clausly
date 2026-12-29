@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => createSupaba
 
 import { GET as clientConfig } from "@/app/api/client-config/route";
 import { GET as getProfile, PATCH as patchProfile } from "@/app/api/profile/route";
-import { PATCH as patchReminder } from "@/app/api/reminders/[id]/route";
+import { DELETE as dismissReminder, PATCH as patchReminder } from "@/app/api/reminders/[id]/route";
 import { POST as approveReminder } from "@/app/api/reminders/[id]/approve/route";
 
 // Runs the shared API client against the real route handlers, so a mismatch
@@ -27,6 +27,8 @@ const routeFetch: FetchLike = async (url, init) => {
     response = await approveReminder(request, context(decodeURIComponent(match[1])));
   } else if ((match = /^\/api\/reminders\/([^/]+)$/.exec(pathname)) && init.method === "PATCH") {
     response = await patchReminder(request, context(decodeURIComponent(match[1])));
+  } else if ((match = /^\/api\/reminders\/([^/]+)$/.exec(pathname)) && init.method === "DELETE") {
+    response = await dismissReminder(request, context(decodeURIComponent(match[1])));
   } else {
     throw new Error(`No route handler wired for ${init.method} ${pathname}`);
   }
@@ -105,5 +107,14 @@ describe("shared API client against the route handlers", () => {
 
     expect(apiErrorBodySchema.safeParse(result).success).toBe(false);
     expect(db().reminders[0].status).toBe("approved");
+  });
+
+  it("ignores a suggested reminder, which then cannot be approved", async () => {
+    const reminder = seedReminder(seedDocument(userA).id, userA, { status: "suggested", fire_on: futureDate() });
+
+    await api.dismissReminder(reminder.id);
+
+    expect(db().reminders[0].status).toBe("ignored");
+    await expect(api.approveReminder(reminder.id)).rejects.toMatchObject({ status: 409 });
   });
 });

@@ -7,6 +7,8 @@ import { readConfig } from "./src/config";
 import { clearDocumentsCache } from "./src/documents/cache";
 import { DocumentsProvider } from "./src/documents/DocumentsProvider";
 import { createSupabaseDocumentsSource, emptyDocumentsSource, type DocumentsSource } from "./src/documents/source";
+import { RemindersProvider } from "./src/reminders/RemindersProvider";
+import { createSupabaseRemindersSource, emptyRemindersSource, type RemindersSource } from "./src/reminders/source";
 import { UploaderContext, type Uploader } from "./src/upload/useUpload";
 import { RootTabs } from "./src/navigation/RootTabs";
 import { RestoringScreen } from "./src/screens/RestoringScreen";
@@ -44,16 +46,17 @@ const unconfiguredClient: AuthClient = {
   stopAutoRefresh: async () => {},
 } as unknown as AuthClient;
 
-// `client`, `documentsSource` and `queryClient` are injectable for tests; production builds
-// create both from config.
+// Every prop is injectable for tests; production builds create them from config.
 export default function App({
   client,
   documentsSource,
+  remindersSource,
   queryClient: injectedQueryClient,
   uploader,
 }: {
   client?: AuthClient;
   documentsSource?: DocumentsSource;
+  remindersSource?: RemindersSource;
   queryClient?: QueryClient;
   uploader?: Uploader;
 }) {
@@ -67,6 +70,10 @@ export default function App({
     () => documentsSource ?? (supabase ? createSupabaseDocumentsSource(supabase) : emptyDocumentsSource),
     [documentsSource, supabase],
   );
+  const reminders = useMemo<RemindersSource>(
+    () => remindersSource ?? (supabase ? createSupabaseRemindersSource(supabase) : emptyRemindersSource),
+    [remindersSource, supabase],
+  );
   const queryClient = useMemo(
     () =>
       injectedQueryClient ??
@@ -79,9 +86,11 @@ export default function App({
         <QueryClientProvider client={queryClient}>
           <AuthProvider client={authClient}>
             <DocumentsProvider source={source}>
-              <UploaderContext.Provider value={uploader}>
-                <Gate configured={Boolean(client ?? config)} />
-              </UploaderContext.Provider>
+              <RemindersProvider source={reminders}>
+                <UploaderContext.Provider value={uploader}>
+                  <Gate configured={Boolean(client ?? config)} />
+                </UploaderContext.Provider>
+              </RemindersProvider>
             </DocumentsProvider>
           </AuthProvider>
         </QueryClientProvider>

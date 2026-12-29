@@ -1804,3 +1804,22 @@ This change does not repair existing incomplete results or make child-row
 writes transactional. Live staging verification remains separate from CI.
 
 Branch: `claude/upbeat-newton-snjdww` (#134).
+
+## 2026-12-28 (iOS: analysis status updates without a manual refresh)
+
+A newly uploaded contract showed "Analyzing" until the user pulled to refresh,
+and an open document stayed on its analyzing screen after analysis finished. The
+signed-in app now listens for changes to the user's own documents (Realtime, same
+RLS as reads) and refetches the list and that document. It re-reads on every
+reconnect and when the app returns to the foreground, because events sent while
+offline are lost. It also polls (5 s, or 60 s once a document has been processing
+over 10 minutes) while anything is pending or analyzing, and stops when nothing is.
+The channel is removed on sign-out and when the signed-in user changes.
+
+`documents` is not in the `supabase_realtime` publication in any migration, so
+live pushes only arrive after the owner enables it; polling keeps the screen
+correct meanwhile. This PR adds no migration and changes no configuration.
+Tests cover push, failure, open-detail, reconnect, sign-out, account switch,
+unmount, polling stop, and the Supabase channel wiring (including a delete event).
+
+Branch: `claude/s14-ios-live-status` (CLA-10).

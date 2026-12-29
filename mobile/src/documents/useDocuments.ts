@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
 import { currentCacheEpoch, readDocumentsCache, writeDocumentsCache } from "./cache";
 import { useDocumentsSource } from "./DocumentsProvider";
@@ -24,6 +24,7 @@ export type DocumentsView =
 export function useDocuments(): DocumentsView {
   const userId = useAuth().session?.user.id ?? "";
   const source = useDocumentsSource();
+  const queryClient = useQueryClient();
 
   const cached = useQuery({
     queryKey: ["documents-cache", userId],
@@ -44,8 +45,11 @@ export function useDocuments(): DocumentsView {
       return items;
     },
     enabled: Boolean(userId),
-    // Keeps "Analyzing" rows moving to ready/failed even if no push arrives.
-    refetchInterval: (query) => nextPollMs(query.state.data),
+    // Keeps "Analyzing" rows moving to ready/failed even if no push arrives. Before any
+    // fetch has succeeded (a cold start offline) the saved list decides, so a cached
+    // "Analyzing" row keeps retrying and recovers once reads work again.
+    refetchInterval: (query) =>
+      nextPollMs(query.state.data ?? queryClient.getQueryData<DocumentListItem[]>(["documents-cache", userId])),
   });
 
   // The spinner is for the first load and for a pull-to-refresh, not for background polls.

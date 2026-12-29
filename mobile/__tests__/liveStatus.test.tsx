@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import App from "../App";
+import { writeDocumentsCache } from "../src/documents/cache";
 import {
   createSupabaseLiveStatusSource,
   nextPollMs,
@@ -171,6 +172,24 @@ describe("polling while a document is processing", () => {
     const settled = source.list.mock.calls.length;
     await act(async () => void (await jest.advanceTimersByTimeAsync(POLL_FAST_MS * 6)));
     expect(source.list.mock.calls.length).toBe(settled);
+  });
+  it("keeps retrying from the saved list when the first read after launch fails, and recovers without a push", async () => {
+    const saved = makeDoc({ status: "analyzing", riskLevel: null, createdAt: new Date().toISOString() });
+    await writeDocumentsCache("user-1", [saved]);
+    const source = mutableSource(ready);
+    let offline = true;
+    source.list.mockImplementation(async () => {
+      if (offline) throw new Error("offline");
+      return [source.state.item];
+    });
+    await renderApp(source, fakeLive().source);
+    expect(await screen.findByText("Analyzing")).toBeTruthy(); // the saved copy, read failed
+    const failed = source.list.mock.calls.length;
+
+    offline = false;
+    await act(async () => void (await jest.advanceTimersByTimeAsync(POLL_FAST_MS)));
+    expect(source.list.mock.calls.length).toBeGreaterThan(failed);
+    expect(await screen.findByText("High risk")).toBeTruthy();
   });
 });
 

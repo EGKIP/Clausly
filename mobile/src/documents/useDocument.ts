@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
 import type { DocumentDetail } from "./detail";
 import { useDocumentsSource } from "./DocumentsProvider";
+import { nextPollMs } from "./liveStatus";
 
 export type DocumentView =
   | { kind: "loading" }
@@ -19,9 +21,15 @@ export function useDocument(id: string): DocumentView {
     queryFn: () => source.get(id),
     enabled: Boolean(userId),
     staleTime: 0, // reopening always rechecks, e.g. after analysis finishes
+    // An open document that is still processing fills itself in when analysis finishes.
+    refetchInterval: (q) => nextPollMs(q.state.data ? [q.state.data] : null),
   });
 
-  const refresh = () => void query.refetch();
+  const [manual, setManual] = useState(false);
+  const refresh = () => {
+    setManual(true);
+    void query.refetch().finally(() => setManual(false));
+  };
   if (query.data === undefined) {
     return query.isError ? { kind: "error", retry: refresh } : { kind: "loading" };
   }
@@ -30,7 +38,7 @@ export function useDocument(id: string): DocumentView {
     kind: "detail",
     document: query.data,
     stale: query.isError,
-    refreshing: query.isRefetching,
+    refreshing: manual && query.isRefetching,
     refresh,
   };
 }

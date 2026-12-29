@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
+import { useLiveDocumentStatus } from "../documents/LiveStatusProvider";
 import { DocumentsStack } from "./DocumentsStack";
 import { RemindersScreen } from "../screens/RemindersScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
@@ -16,6 +17,7 @@ const ICONS: Record<string, { focused: IconName; idle: IconName }> = {
 };
 
 export function RootTabs() {
+  useLiveDocumentStatus();
   const { scheme, colors } = useTheme();
   const base = scheme === "dark" ? DarkTheme : DefaultTheme;
   const navTheme = {

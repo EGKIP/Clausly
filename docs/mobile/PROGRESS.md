@@ -8,7 +8,7 @@ step per run, and updates it. Humans may edit it too (reorder, add, mark owner s
 **Limit:** at most 2 mobile PRs open at once.
 
 ## Current focus
-Phase C — core journey. Phase A is merged. Phase B is merged except S10, which is blocked on owner Apple/Google config. S11 (documents list) merged; S12 (document detail) merged; S13 (upload) in review.
+Phase C — core journey. Phase A is merged. Phase B is merged except S10, which is blocked on owner Apple/Google config. S11 (documents list) merged; S12 (document detail) merged; S13 (upload) merged; S16 (settings) merged except account deletion; S14 (live status) and S15 (reminders) in review.
 
 ## Steps
 
@@ -36,10 +36,10 @@ Phase C — core journey. Phase A is merged. Phase B is merged except S10, which
 |---|---|---|---|---|
 | S11 | Documents list (RLS read, persisted read cache, empty/error/loading states) | S09 | agent | merged (#123) |
 | S12 | Document detail: summary, clauses, dates, risk, source references, failed-analysis state | S11 | agent | merged (#125) |
-| S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | in-review (#129) |
-| S14 | Processing status via Realtime on `documents.status` | S13 | agent | todo |
-| S15 | Reminders: list, review/edit, approve/reject (409 `REMINDER_PAST` handled like web) | S12 | agent | todo |
-| S16 | Settings: profile, notification prefs, in-app account deletion, legal-information disclaimer | S09 | agent | in-review (#130, partial: no account deletion) |
+| S13 | Upload via document picker (4 MB cap per `src/lib/upload/limits.ts`, progress, errors) calling `/api/upload` | S11, S05 | agent | merged (#129) |
+| S14 | Processing status via Realtime on `documents.status` | S13 | agent | in-review (#135) |
+| S15 | Reminders: list, review/edit, approve/reject (409 `REMINDER_PAST` handled like web) | S12 | agent | in-review (#136) |
+| S16 | Settings: profile, notification prefs, in-app account deletion, legal-information disclaimer | S09 | agent | merged (#130, partial: account deletion still to do) |
 | S17 | Share-sheet "Open in Clausly" (needs a dev build) | S13 | agent + owner | todo |
 
 ### Phase D — Notifications, billing, hardening
@@ -89,3 +89,5 @@ Phase C — core journey. Phase A is merged. Phase B is merged except S10, which
 - 2026-12-24 — S13 in review (branch `claude/s13-ios-upload`, Linear CLA-8): Documents screen Upload button → system Files picker (PDF/DOCX/TXT/PNG/JPG) → multipart POST `/api/upload` via a scoped XHR transport (bearer token, X-Clausly-Client, upload progress, 4 MB pre-check, 400/401/402/413/network mapped to safe messages), list refetch on success. Needs `EXPO_PUBLIC_API_URL`; without it Upload says it is unavailable. Realtime status is S14.
 - 2026-12-24 — Sign-in brand pass in review (branch `claude/ios-signin-brand`, Linear CLA-9): web logomark (react-native-svg, geometry drift-tested), Instrument Serif wordmark, a single large rolling trust quote (same copy as web, drift-tested); Reduce Motion and the keyboard pause the motion. Decluttered: no chips, no redundant subtitle. Email/password unchanged. Apple, Google and magic link stay with S10 (blocked on owner config). Web grid backdrop not yet ported.
 - 2026-12-26 — Reconciled with GitHub: #125, #131 and #132 merged. Review follow-up on S13 (#129): API origin must be https (http only for this machine), size cap checked against the web's, an upload timeout no longer invites a duplicate. No new step: more than two mobile PRs are open.
+- 2026-12-29 — Reconciled with GitHub: #127, #129, #130, #133 and #134 merged; S14 (#135) still in review. Web gates green on `main` (786 + 26 tests), no production runtime errors in 48 h. S15 in review (#136, branch `claude/upbeat-newton-wlr4td`, handoff on Linear CLA-2): Reminders tab with Suggested/Approved/Sent, approve, edit and ignore through the API routes, `REMINDER_PAST` handled like web. The time field is left out because delivery ignores it (S19).
+- 2026-12-30 — Web gates green on `main` (786 + 26 tests), no production runtime errors in 48 h. Review follow-up on S15 (#136): Ignore asks for confirmation. No new step: S14 (#135) and S15 (#136) are open, the limit of two mobile PRs.

@@ -114,6 +114,8 @@ export function createApiClient(options: ApiClientOptions) {
       request(`/api/reminders/${encodeURIComponent(id)}`, { method: "PATCH", body: patch }),
     approveReminder: (id: string, overrides: ReminderApproval = {}) =>
       request(`/api/reminders/${encodeURIComponent(id)}/approve`, { method: "POST", body: overrides }),
+    /** Ignores a reminder. The server keeps it as "ignored"; it cannot be approved again. */
+    dismissReminder: (id: string) => request(`/api/reminders/${encodeURIComponent(id)}`, { method: "DELETE" }),
   };
 }
 

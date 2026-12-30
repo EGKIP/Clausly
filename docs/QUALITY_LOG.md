@@ -1804,3 +1804,47 @@ This change does not repair existing incomplete results or make child-row
 writes transactional. Live staging verification remains separate from CI.
 
 Branch: `claude/upbeat-newton-snjdww` (#134).
+
+## 2026-12-29 (iOS: reminders)
+
+### Quality Gates
+- `main` (`ded5d3d`): CI green, production deployment ready. Lint pass · Typecheck pass · Unit tests pass (web 786/786, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (147/147). No Vercel runtime errors in the last 48 h.
+
+### Issues Found
+- No new web defects in the changes merged since 2026-12-27. Supabase security advisors unchanged.
+
+### Changes
+- The iOS Reminders tab lists suggested, approved and sent reminders (read under RLS) and approves, edits and ignores them through the existing API routes. A date that has passed cannot be approved until it is edited, using the same UTC day as the API.
+- The shared API client gained `dismissReminder`. No web behavior, migration or configuration change.
+- Reminders are kept in memory only and dropped on sign-out.
+
+### Tests Added/Changed
+- Mobile `reminders.test.tsx` and `remindersData.test.ts`; one case in the web's `api-client-contract.test.ts` runs the ignore call against the real route.
+
+### Remaining Concerns
+- Not run on a simulator or against staging. The date picker is native and new to the app, so it needs a look on a device.
+- The web's reminder time field is not offered on iOS, because delivery ignores it (daily cron, S19).
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-wlr4td` (#136)
+
+## 2026-12-30 (iOS: confirm before ignoring a reminder)
+
+### Quality Gates
+- `main` (`ded5d3d`): CI green. Lint pass · Typecheck pass · Unit tests pass (web 786/786, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (147/147). No Vercel runtime errors in the last 48 h.
+
+### Issues Found
+- No new web defects in the changes merged since 2026-12-25. Supabase security advisors: three warnings, none new.
+- P3, from the review of #136: one tap on Ignore, right beside Edit, removed a reminder for good.
+
+### Fixes Completed
+- The iOS app asks before ignoring a reminder. The web is unchanged.
+
+### Tests Added/Changed
+- The ignore case in mobile `reminders.test.tsx` now checks that nothing is sent until the user confirms (fails without the fix).
+
+### Remaining Concerns
+- No new iOS step: S14 (#135) and S15 (#136) are open, which is the limit of two mobile PRs.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-wlr4td` (#136)

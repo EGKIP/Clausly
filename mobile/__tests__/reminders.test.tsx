@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import App from "../App";
 import { fromPickerDate, todayUtc, toPickerDate } from "../src/reminders/dates";
 import { PAST_HINT } from "../src/reminders/ReminderCard";
@@ -151,12 +152,23 @@ describe("approve and ignore", () => {
     expect(screen.getByRole("tab", { name: "Approved, 1" })).toBeTruthy();
   });
 
-  it("ignores through the API and removes the reminder", async () => {
+  it("asks before ignoring, then ignores through the API and removes the reminder", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     const source = remindersReturning([makeReminder()]);
     await openReminders(source);
     await screen.findByText("Give notice");
     source.list.mockResolvedValue([]);
     await fireEvent.press(button("Ignore Give notice"));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const choices = alert.mock.calls[0][2] ?? [];
+    expect(choices.map(({ text, style }) => [text, style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Ignore", "destructive"],
+    ]);
+    expect(choices[0].onPress).toBeUndefined();
+    await act(async () => choices[1].onPress?.());
     expect(await screen.findByText("Reminder ignored.")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(API, expect.objectContaining({ method: "DELETE" }));
     expect(screen.queryByText("Give notice")).toBeNull();

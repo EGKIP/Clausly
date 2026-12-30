@@ -1827,3 +1827,24 @@ Branch: `claude/upbeat-newton-snjdww` (#134).
 
 ### PR/Branch
 - Branch: `claude/upbeat-newton-wlr4td` (#136)
+
+## 2026-12-30 (iOS: confirm before ignoring a reminder)
+
+### Quality Gates
+- `main` (`ded5d3d`): CI green. Lint pass · Typecheck pass · Unit tests pass (web 786/786, shared 26/26) · Build pass. Mobile lint/typecheck/test pass (147/147). No Vercel runtime errors in the last 48 h.
+
+### Issues Found
+- No new web defects in the changes merged since 2026-12-25. Supabase security advisors: three warnings, none new.
+- P3, from the review of #136: one tap on Ignore, right beside Edit, removed a reminder for good.
+
+### Fixes Completed
+- The iOS app asks before ignoring a reminder. The web is unchanged.
+
+### Tests Added/Changed
+- The ignore case in mobile `reminders.test.tsx` now checks that nothing is sent until the user confirms (fails without the fix).
+
+### Remaining Concerns
+- No new iOS step: S14 (#135) and S15 (#136) are open, which is the limit of two mobile PRs.
+
+### PR/Branch
+- Branch: `claude/upbeat-newton-wlr4td` (#136)

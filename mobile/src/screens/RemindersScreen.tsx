@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { useFocusEffect, useNavigation, type NavigationProp, type NavigatorScreenParams } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,6 +54,18 @@ export function RemindersScreen() {
     setNotice(null);
     const failure = await action;
     setNotice({ text: failure ?? done, failed: failure !== null });
+  }
+
+  // Ignoring cannot be undone, and the button sits right beside Edit.
+  function confirmIgnore(item: ReminderItem) {
+    Alert.alert("Ignore this reminder?", `"${item.title}" will be removed. You can't undo this.`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Ignore",
+        style: "destructive",
+        onPress: () => void act(reminders.ignore(item.id), "Reminder ignored."),
+      },
+    ]);
   }
 
   const { items } = reminders;
@@ -147,7 +159,7 @@ export function RemindersScreen() {
             pending={reminders.pendingIds.has(item.id)}
             canEdit={reminders.canEdit}
             onApprove={() => void act(reminders.approve(item.id), "Reminder approved.")}
-            onIgnore={() => void act(reminders.ignore(item.id), "Reminder ignored.")}
+            onIgnore={() => confirmIgnore(item)}
             onEdit={() => {
               setNotice(null);
               setEditing(item);

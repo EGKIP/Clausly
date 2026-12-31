@@ -13,6 +13,7 @@ export function makeDoc(overrides: Partial<DocumentListItem> = {}): DocumentList
     riskLevel: "low",
     endDate: "2027-06-30",
     createdAt: "2026-12-01T10:00:00Z",
+    analysisStartedAt: null,
     ...overrides,
   };
 }

@@ -9,22 +9,24 @@ export type LiveStatusSource = {
   subscribe: (userId: string, handlers: LiveHandlers) => () => void;
 };
 
-// Documents that are still being processed refresh quickly while they are young. A
+// Documents that are still being processed refresh quickly while the run is young. A
 // document stuck in a processing state (the server gives up after ~5 minutes) drops to
 // a slow check so a foregrounded app never hammers the API.
 export const POLL_FAST_MS = 5_000;
 export const POLL_SLOW_MS = 60_000;
 export const PROCESSING_FRESH_MS = 10 * 60_000;
 
-type Pollable = { status: string; createdAt: string };
+// Optional because lists cached by an older build do not have it.
+type Pollable = { status: string; createdAt: string; analysisStartedAt?: string | null };
 
 /** How long until the next check, or false when nothing is still processing. */
 export function nextPollMs(items: readonly Pollable[] | null | undefined, now = Date.now()): number | false {
   let delay: number | false = false;
   for (const item of items ?? []) {
     if (item.status !== "pending" && item.status !== "analyzing") continue;
-    const created = Date.parse(item.createdAt);
-    const fresh = Number.isFinite(created) ? now - created < PROCESSING_FRESH_MS : true;
+    // Re-analyzing an old contract starts a new run, so age counts from the latest attempt.
+    const since = Date.parse(item.analysisStartedAt ?? item.createdAt);
+    const fresh = Number.isFinite(since) ? now - since < PROCESSING_FRESH_MS : true;
     if (fresh) return POLL_FAST_MS;
     delay = POLL_SLOW_MS;
   }

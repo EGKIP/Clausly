@@ -210,6 +210,13 @@ describe("nextPollMs", () => {
     expect(nextPollMs([row("analyzing", PROCESSING_FRESH_MS + 1)], now)).toBe(POLL_SLOW_MS);
     expect(nextPollMs([row("analyzing", PROCESSING_FRESH_MS + 1), row("pending", 1000)], now)).toBe(POLL_FAST_MS);
   });
+  it("ages a re-analyzed contract from its latest attempt, not its upload", () => {
+    const old = row("analyzing", 30 * 24 * 60 * 60_000);
+    const startedAgo = (ms: number) => ({ ...old, analysisStartedAt: new Date(now - ms).toISOString() });
+    expect(nextPollMs([startedAgo(1000)], now)).toBe(POLL_FAST_MS);
+    expect(nextPollMs([startedAgo(PROCESSING_FRESH_MS + 1)], now)).toBe(POLL_SLOW_MS);
+    expect(nextPollMs([{ ...old, analysisStartedAt: null }], now)).toBe(POLL_SLOW_MS);
+  });
 });
 
 describe("createSupabaseLiveStatusSource", () => {

@@ -20,6 +20,7 @@ describe("toListItem", () => {
     risk_level: "medium",
     end_date: "2027-01-31",
     created_at: "2026-12-01T00:00:00Z",
+    analysis_started_at: "2026-12-02T00:00:00Z",
   };
 
   it("maps a row", () => {
@@ -32,6 +33,7 @@ describe("toListItem", () => {
       riskLevel: "medium",
       endDate: "2027-01-31",
       createdAt: "2026-12-01T00:00:00Z",
+      analysisStartedAt: "2026-12-02T00:00:00Z",
     });
   });
 

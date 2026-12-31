@@ -256,12 +256,13 @@ describe("sign-out", () => {
 
 describe("app lifecycle refresh", () => {
   it("auto-refreshes only while the app is in the foreground", async () => {
-    let handler: ((state: string) => void) | undefined;
+    const handlers: ((state: string) => void)[] = [];
+    const handler = (state: string) => handlers.forEach((listener) => listener(state));
     const remove = jest.fn();
     jest
       .spyOn(AppState, "addEventListener")
       .mockImplementation(((_type: string, listener: (state: string) => void) => {
-        handler = listener;
+        handlers.push(listener);
         return { remove };
       }) as unknown as typeof AppState.addEventListener);
 
@@ -271,9 +272,9 @@ describe("app lifecycle refresh", () => {
     fake.auth.startAutoRefresh.mockClear();
     fake.auth.stopAutoRefresh.mockClear();
 
-    await act(async () => handler?.("background"));
+    await act(async () => handler("background"));
     expect(fake.auth.stopAutoRefresh).toHaveBeenCalledTimes(1);
-    await act(async () => handler?.("active"));
+    await act(async () => handler("active"));
     expect(fake.auth.startAutoRefresh).toHaveBeenCalledTimes(1);
 
     jest.restoreAllMocks();

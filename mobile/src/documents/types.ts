@@ -3,7 +3,7 @@
 // shared package yet. Summary text and other large columns are deliberately not
 // selected for the list.
 export const LIST_COLUMNS =
-  "id,title,party,document_type,status,risk_level,end_date,created_at" as const;
+  "id,title,party,document_type,status,risk_level,end_date,created_at,analysis_started_at" as const;
 
 export type DocumentStatus = "pending" | "analyzing" | "ready" | "failed";
 export type RiskLevel = "low" | "medium" | "high" | "needs_review";
@@ -19,6 +19,8 @@ export type DocumentListItem = {
   /** `YYYY-MM-DD` or null. */
   endDate: string | null;
   createdAt: string;
+  /** When the latest analysis attempt began; null before the first one. */
+  analysisStartedAt: string | null;
 };
 
 const STATUSES: readonly string[] = ["pending", "analyzing", "ready", "failed"];
@@ -49,5 +51,6 @@ export function toListItem(row: unknown): DocumentListItem | null {
     riskLevel: toRiskLevel(r.risk_level),
     endDate: str(r.end_date),
     createdAt: str(r.created_at) ?? "",
+    analysisStartedAt: str(r.analysis_started_at),
   };
 }

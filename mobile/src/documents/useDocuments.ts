@@ -1,7 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthProvider";
 import { currentCacheEpoch, readDocumentsCache, writeDocumentsCache } from "./cache";
 import { useDocumentsSource } from "./DocumentsProvider";
+import { nextPollMs } from "./liveStatus";
 import type { DocumentListItem } from "./types";
 
 export type DocumentsView =
@@ -22,6 +24,7 @@ export type DocumentsView =
 export function useDocuments(): DocumentsView {
   const userId = useAuth().session?.user.id ?? "";
   const source = useDocumentsSource();
+  const queryClient = useQueryClient();
 
   const cached = useQuery({
     queryKey: ["documents-cache", userId],
@@ -42,9 +45,19 @@ export function useDocuments(): DocumentsView {
       return items;
     },
     enabled: Boolean(userId),
+    // Keeps "Analyzing" rows moving to ready/failed even if no push arrives. Before any
+    // fetch has succeeded (a cold start offline) the saved list decides, so a cached
+    // "Analyzing" row keeps retrying and recovers once reads work again.
+    refetchInterval: (query) =>
+      nextPollMs(query.state.data ?? queryClient.getQueryData<DocumentListItem[]>(["documents-cache", userId])),
   });
 
-  const refresh = () => void live.refetch();
+  // The spinner is for the first load and for a pull-to-refresh, not for background polls.
+  const [manual, setManual] = useState(false);
+  const refresh = () => {
+    setManual(true);
+    void live.refetch().finally(() => setManual(false));
+  };
   const items = live.data ?? cached.data ?? null;
 
   if (items === null) {
@@ -52,7 +65,7 @@ export function useDocuments(): DocumentsView {
     if (live.isError && !cached.isPending) return { kind: "error", retry: refresh };
     return { kind: "loading" };
   }
-  const refreshing = live.isFetching;
+  const refreshing = live.isFetching && (manual || !live.isFetched);
   if (items.length === 0 && !live.isError) return { kind: "empty", refreshing, refresh };
   return { kind: "list", items, stale: live.isError, refreshing, refresh };
 }

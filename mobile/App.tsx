@@ -6,6 +6,8 @@ import { createSupabaseClient } from "./src/auth/supabase";
 import { readConfig } from "./src/config";
 import { clearDocumentsCache } from "./src/documents/cache";
 import { DocumentsProvider } from "./src/documents/DocumentsProvider";
+import { LiveStatusProvider } from "./src/documents/LiveStatusProvider";
+import { createSupabaseLiveStatusSource, emptyLiveStatusSource, type LiveStatusSource } from "./src/documents/liveStatus";
 import { createSupabaseDocumentsSource, emptyDocumentsSource, type DocumentsSource } from "./src/documents/source";
 import { UploaderContext, type Uploader } from "./src/upload/useUpload";
 import { RootTabs } from "./src/navigation/RootTabs";
@@ -51,11 +53,13 @@ export default function App({
   documentsSource,
   queryClient: injectedQueryClient,
   uploader,
+  liveStatus,
 }: {
   client?: AuthClient;
   documentsSource?: DocumentsSource;
   queryClient?: QueryClient;
   uploader?: Uploader;
+  liveStatus?: LiveStatusSource;
 }) {
   const config = useMemo(() => readConfig(), []);
   const supabase = useMemo(() => (config ? createSupabaseClient(config) : null), [config]);
@@ -66,6 +70,10 @@ export default function App({
   const source = useMemo<DocumentsSource>(
     () => documentsSource ?? (supabase ? createSupabaseDocumentsSource(supabase) : emptyDocumentsSource),
     [documentsSource, supabase],
+  );
+  const live = useMemo<LiveStatusSource>(
+    () => liveStatus ?? (supabase ? createSupabaseLiveStatusSource(supabase) : emptyLiveStatusSource),
+    [liveStatus, supabase],
   );
   const queryClient = useMemo(
     () =>
@@ -79,9 +87,11 @@ export default function App({
         <QueryClientProvider client={queryClient}>
           <AuthProvider client={authClient}>
             <DocumentsProvider source={source}>
-              <UploaderContext.Provider value={uploader}>
-                <Gate configured={Boolean(client ?? config)} />
-              </UploaderContext.Provider>
+              <LiveStatusProvider source={live}>
+                <UploaderContext.Provider value={uploader}>
+                  <Gate configured={Boolean(client ?? config)} />
+                </UploaderContext.Provider>
+              </LiveStatusProvider>
             </DocumentsProvider>
           </AuthProvider>
         </QueryClientProvider>

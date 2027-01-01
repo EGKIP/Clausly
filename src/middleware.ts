@@ -73,6 +73,14 @@ export async function middleware(request: NextRequest) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/dashboard/welcome";
       redirectUrl.search = "";
+      // Keep deep links (e.g. a contract opened from a reminder email) so the
+      // welcome page can continue to them. Plain /dashboard is its default.
+      if (request.nextUrl.pathname !== "/dashboard") {
+        redirectUrl.searchParams.set(
+          "next",
+          `${request.nextUrl.pathname}${request.nextUrl.search}`
+        );
+      }
       return redirectWithSession(redirectUrl);
     }
   }

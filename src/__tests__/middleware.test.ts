@@ -86,6 +86,15 @@ describe("middleware dashboard redirects", () => {
     expect(`${location?.pathname}${location?.search}`).toBe("/dashboard/welcome");
   });
 
+  it("keeps the page an un-onboarded visitor asked for", async () => {
+    session.user = { id: "user-1" };
+
+    const { location } = await visit("/dashboard/documents/doc-1?clause=c-1");
+
+    expect(location?.pathname).toBe("/dashboard/welcome");
+    expect(location?.searchParams.get("next")).toBe("/dashboard/documents/doc-1?clause=c-1");
+  });
+
   it("does not loop on the welcome page itself", async () => {
     session.user = { id: "user-1" };
 

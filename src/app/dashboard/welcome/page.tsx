@@ -12,7 +12,12 @@ import { PageBody, PageHeader } from "@/components/dashboard/page-header";
 import { Logomark } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/primitives";
 import { MarkOnboardedLink } from "./mark-onboarded-link";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { MAX_UPLOAD_MB } from "@/lib/upload/limits";
+
+type PageProps = {
+  searchParams: Promise<{ next?: string | string[] }>;
+};
 
 export const metadata = {
   title: "Welcome to Clausly",
@@ -46,7 +51,11 @@ const promises = [
   "Clausly is an aid, not legal advice. Always read what we flag as High risk.",
 ];
 
-export default function WelcomePage() {
+export default async function WelcomePage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  // Set by the middleware when it interrupted a visit to a specific page.
+  const next = typeof params.next === "string" ? safeNextPath(params.next, "") : "";
+
   return (
     <PageBody className="max-w-[980px]">
       <Logomark motion="draw" className="mb-6 size-16" />
@@ -122,11 +131,11 @@ export default function WelcomePage() {
           <Upload className="size-4" />
           Upload your first document
         </MarkOnboardedLink>
-        <MarkOnboardedLink href="/dashboard" variant="secondary">
+        <MarkOnboardedLink href={next || "/dashboard"} variant="secondary">
           <ArrowRight className="size-4" />
-          Take me to the dashboard
+          {next ? "Continue to your page" : "Take me to the dashboard"}
         </MarkOnboardedLink>
-        <MarkOnboardedLink href="/dashboard/documents" variant="text">
+        <MarkOnboardedLink href={next || "/dashboard/documents"} variant="text">
           <FileText className="size-3.5" /> Skip the tour
         </MarkOnboardedLink>
       </div>

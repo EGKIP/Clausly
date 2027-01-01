@@ -1804,3 +1804,22 @@ This change does not repair existing incomplete results or make child-row
 writes transactional. Live staging verification remains separate from CI.
 
 Branch: `claude/upbeat-newton-snjdww` (#134).
+
+## 2027-01-01 (welcome page keeps the page you were going to)
+
+Web gates green on `main` (`ded5d3d`): lint, typecheck, unit tests, build.
+Mobile lint, typecheck and 147 tests pass. CI green, production deployment
+ready, no Vercel runtime errors in 48 h. Supabase security advisors show the
+three known warnings.
+
+- **P3 (open since 2026-12-22):** the onboarding redirect dropped the original
+  destination. Someone who had not finished the web tour, which includes anyone
+  who only uses the iOS app, opened a contract from a reminder email and ended
+  up on the dashboard instead. The middleware now passes the page along as
+  `next`, and "Continue to your page" and "Skip the tour" go there. The value
+  goes through `safeNextPath`, so it cannot point to another site.
+- Regression tests in `src/__tests__/middleware.test.ts` and
+  `src/app/dashboard/welcome/__tests__/page.test.tsx`.
+- No iOS step: S14 (#135) and S15 (#136) are open, the limit of two mobile PRs.
+
+Branch: `claude/upbeat-newton-b5gz5k`.
